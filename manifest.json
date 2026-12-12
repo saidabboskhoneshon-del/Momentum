@@ -1,7 +1,7 @@
 {
   "name": "Momentum",
   "short_name": "Momentum",
-  "description": "Планировщик задач, привычек и целей с умным вводом и AI-ассистентом",
+  "description": "Задачи, привычки, деньги и AI-помощник",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
