@@ -728,6 +728,24 @@ body.tab-today #app::after{content:'';position:absolute;left:0;right:0;bottom:0;
 .p-btn .pdot{width:9px;height:9px;}
 #app>.scroll-top{position:absolute;right:16px;left:auto;}
 .task-star .ei svg{stroke-width:1.7;}
+/* ===== v19: секретарь ===== */
+.sec-entry,.sec-warn{display:flex;align-items:center;gap:14px;cursor:pointer;}
+.sec-warn{background:var(--s1);border:1px dashed var(--b2);border-radius:20px;padding:10px 14px;margin-bottom:10px;}
+.sec-hero{display:flex;align-items:center;gap:14px;background:color-mix(in srgb,var(--a) 10%,var(--s1));border:1px solid color-mix(in srgb,var(--a) 30%,transparent);border-radius:24px;padding:16px;margin:4px 0 12px;}
+.sec-hero .lrow-t b{font-size:19px;}
+.ag-card{background:var(--s1);border:1px solid var(--b);border-radius:24px;padding:6px 14px 10px;box-shadow:0 6px 22px rgba(70,50,0,.05);}
+.ag-h{font-size:12px;font-weight:800;color:var(--t3);text-transform:uppercase;letter-spacing:1px;margin:12px 0 4px;}
+.ag-h.od{color:var(--red);}
+.ag-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--b);cursor:pointer;}
+.ag-row:last-child{border-bottom:none;}
+.ag-row .lrow-t b{font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ag-time{width:40px;flex-shrink:0;font-size:12.5px;font-weight:800;color:var(--t2);font-variant-numeric:tabular-nums;}
+.ag-row .fin-mini{margin-top:0;flex-shrink:0;}
+.fin-mini.on{background:color-mix(in srgb,var(--grn) 15%,transparent);border-color:color-mix(in srgb,var(--grn) 40%,transparent);color:var(--grn);}
+.set-line{display:flex;align-items:center;gap:10px;padding:12px 0;}
+.set-line+.set-line{border-top:1px solid var(--b);}
+.set-line .lrow-t b{font-size:14.5px;}
+.sec-time{width:84px!important;margin:0!important;padding:7px 8px!important;font-size:13px!important;flex-shrink:0;}
 </style>
 </head>
 <body>
@@ -1004,7 +1022,7 @@ body.tab-today #app::after{content:'';position:absolute;left:0;right:0;bottom:0;
   <div style="height:6px;"></div>
   <button class="save-btn" id="saveSettingsBtn" style="margin-bottom:10px;">✓ Готово</button>
   <button class="del-btn" id="clearDataBtn">🗑 Сбросить все данные</button>
-  <div style="text-align:center;font-size:10px;color:var(--t4);margin-top:14px;">Momentum · v18</div>
+  <div style="text-align:center;font-size:10px;color:var(--t4);margin-top:14px;">Momentum · v19</div>
 </div></div>
 <div class="overlay" id="onboardOverlay"><div class="sheet">
   <div class="sheet-handle"></div><div class="sheet-title">👋 Добро пожаловать в Momentum</div>
@@ -1567,6 +1585,7 @@ function sanitizeImport(data){
   c.fin=sanFin(data.fin);c.pushOn=!!S.pushOn;
   c.profile={};if(data.profile&&typeof data.profile==='object')Object.keys(data.profile).slice(0,30).forEach(k=>{if(typeof data.profile[k]==='string')c.profile[String(k).slice(0,30)]=data.profile[k].slice(0,4000);});
   c.aiChat=arr(data.aiChat).filter(m=>m&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string').slice(-30).map(m=>({role:m.role,content:m.content.slice(0,8000)}));
+  c.sec=(data.sec&&typeof data.sec==='object'&&!Array.isArray(data.sec))?{mornOn:data.sec.mornOn!==false,eveOn:data.sec.eveOn!==false,morn:/^\d{2}:\d{2}$/.test(data.sec.morn||'')?data.sec.morn:'08:00',eve:/^\d{2}:\d{2}$/.test(data.sec.eve||'')?data.sec.eve:'21:30'}:{};
   c.schema=(typeof SCHEMA==='number')?SCHEMA:5;
   return c;
 }
@@ -1586,7 +1605,7 @@ function icsRRule(t){const n=Math.max(1,t.repeatEvery||1);const ICSD={0:'SU',1:'
   return '';}
 function exportICS(){const tasks=S.tasks.filter(t=>t.date&&!t.done);if(!tasks.length){toast('Нет задач с датой','err');return;}const stamp=_icsUTC(new Date());const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Momentum//RU//','CALSCALE:GREGORIAN'];tasks.forEach(t=>{lines.push('BEGIN:VEVENT','UID:momentum-'+t.id+'@local','DTSTAMP:'+stamp);if(t.time){const p=t.date.split('-').map(Number),tm=t.time.split(':').map(Number);const start=new Date(p[0],p[1]-1,p[2],tm[0],tm[1],0);const end=new Date(start.getTime()+(t.estimate>0?t.estimate:30)*60000);lines.push('DTSTART:'+_icsUTC(start),'DTEND:'+_icsUTC(end));if(t.remind>0)lines.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(t.text),'TRIGGER:-PT'+t.remind+'M','END:VALARM');}else{lines.push('DTSTART;VALUE=DATE:'+t.date.replace(/-/g,''));}if(t.repeat&&t.repeat!=='none'){const _rr=icsRRule(t);if(_rr)lines.push(_rr);}lines.push('SUMMARY:'+icsEsc((t.priority==='p1'?'🔴 ':'')+t.text));if(t.note)lines.push('DESCRIPTION:'+icsEsc(t.note));lines.push('END:VEVENT');});lines.push('END:VCALENDAR');const blob=new Blob([lines.join('\r\n')],{type:'text/calendar'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='momentum-'+todayStr()+'.ics';a.click();URL.revokeObjectURL(url);toast('📅 Экспортировано задач: '+tasks.length,'ok');}
 document.getElementById('icsBtn').addEventListener('click',exportICS);
-document.getElementById('importBtn').addEventListener('click',()=>{const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';inp.onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>IMPORT_MAX_BYTES){toast('❌ Файл слишком большой','err');return;}try{const data=JSON.parse(await f.text());if(!data||typeof data!=='object'||Array.isArray(data)||!Array.isArray(data.tasks))throw 0;confirm2('Импортировать данные?','Текущие задачи, привычки и настройки будут заменены данными из файла.',()=>{try{localStorage.setItem('momentum_merged_v1_bak',localStorage.getItem('momentum_merged_v1')||'');_lastBak=Date.now();}catch(_){}S=sanitizeImport(data);storeApiKey(S.apiKey);normFin();normProfile();S.habits.forEach(refreshHabit);save();render();scheduleReminders();toast('✅ Импорт успешен','ok');},'Импортировать');}catch(err){toast('❌ Неверный файл','err');}};inp.click();});
+document.getElementById('importBtn').addEventListener('click',()=>{const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';inp.onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>IMPORT_MAX_BYTES){toast('❌ Файл слишком большой','err');return;}try{const data=JSON.parse(await f.text());if(!data||typeof data!=='object'||Array.isArray(data)||!Array.isArray(data.tasks))throw 0;confirm2('Импортировать данные?','Текущие задачи, привычки и настройки будут заменены данными из файла.',()=>{try{localStorage.setItem('momentum_merged_v1_bak',localStorage.getItem('momentum_merged_v1')||'');_lastBak=Date.now();}catch(_){}S=sanitizeImport(data);storeApiKey(S.apiKey);normFin();normProfile();normSec();S.habits.forEach(refreshHabit);save();render();scheduleReminders();toast('✅ Импорт успешен','ok');},'Импортировать');}catch(err){toast('❌ Неверный файл','err');}};inp.click();});
 
 /* ===== NOTIF / SOUND / WAKELOCK / REMINDERS ===== */
 /* ===== УВЕДОМЛЕНИЯ / SERVICE WORKER / ВРЕМЯ ТИШИНЫ ===== */
@@ -1840,6 +1859,8 @@ function render(){
   else if(curTab==='calendar')renderCalendar(el);
   else if(curTab==='finance')renderFinance(el);
   else if(curTab==='profile')renderProfile(el);
+  else if(curTab==='secretary')renderSecretary(el);
+  if(curTab==='today'){const _rc=el.querySelector('.ring-card');if(_rc)_rc.insertAdjacentHTML('beforebegin',secTodayHtml());}
   if(curTab==='today'){const _pc=el.querySelector('#dayPlanCard');if(_pc)_pc.insertAdjacentHTML('afterend',finTodayHtml()+(S.searchQuery||S.tagFilter?'':quickChipsHtml('today')));}
   /* FIX: v11 UX — вкладки сверху для группы «Задачи» */
   if((curTab==='today'||curTab==='smartlists')&&!smartListOpen)el.insertAdjacentHTML('afterbegin',subTabsHtml());
@@ -1853,7 +1874,7 @@ let _lastSmartList=null;
 /* Последний ответ AI-ассистента: переживает ре-рендеры вкладки «Сегодня» (раньше ответ пропадал при любой отметке задачи). Содержит только уже экранированный HTML (aiMD/localAI). */
 let _aiAnsHtml='';
 /* FIX: v11 UX — каждый экран знает свою кнопку навбара */
-const NAV_GROUP={today:'today',smartlists:'today',planner:'today',stats:'more',calendar:'more',habits:'habits',goals:'habits',projects:'more',kanban:'more',notes:'more',pomodoro:'more',finance:'finance',profile:'more',archive:'more',review:'more'};/* FIX: v13 аудит — 5 вкладок */
+const NAV_GROUP={secretary:'more',today:'today',smartlists:'today',planner:'today',stats:'more',calendar:'more',habits:'habits',goals:'habits',projects:'more',kanban:'more',notes:'more',pomodoro:'more',finance:'finance',profile:'more',archive:'more',review:'more'};/* FIX: v13 аудит — 5 вкладок */
 function setActiveNav(tab){const grp=NAV_GROUP[tab]||'more';document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.nav===grp));const bdg=document.getElementById('todayBadge');if(bdg){const td=todayStr();const n=S.tasks.filter(t=>!t.done&&t.date&&t.date<=td).length;bdg.textContent=n>99?'99+':n;bdg.classList.toggle('show',n>0);}/* FIX v12: блок projBadge удалён — элемента нет в разметке (мёртвый код) */}
 function setupScrollTop(){const c=document.getElementById('content'),btn=document.getElementById('scrollTop');if(!c||!btn||btn._wired)return;btn._wired=1;const upd=()=>btn.classList.toggle('show',c.scrollTop>320);c.addEventListener('scroll',upd,{passive:true});btn.addEventListener('click',()=>{c.scrollTo({top:0,behavior:'smooth'});});}
 function setupGlobalFab(){const fab=document.getElementById('globalFab');if(!fab||fab._wired)return;fab._wired=1;fab.addEventListener('click',()=>{if(!guardSave())return;if(curTab==='finance'){openTxForm();return;}openNewTask(curTab==='calendar'&&S.calSelDate?{date:S.calSelDate}:undefined);/* FIX: v13 аудит — календарь: своя вкладка */});}
@@ -2824,7 +2845,7 @@ function _backTarget(){
   if(_sheetStack.length)return null;/* поверх открыт лист — края не трогаем */
   if(curTab==='kanban')return()=>{curTab='projects';setActiveNav('projects');render();};
   if(curTab==='smartlists'&&smartListOpen)return()=>{smartListOpen=null;render();};
-  if({smartlists:1,review:1,archive:1,planner:1,profile:1,pomodoro:1,stats:1}[curTab])return()=>{curTab='today';setActiveNav('today');render();};
+  if({smartlists:1,review:1,archive:1,planner:1,profile:1,pomodoro:1,stats:1,secretary:1}[curTab])return()=>{curTab='today';setActiveNav('today');render();};
   return null;
 }
 function initTaskDelegation(){
@@ -3255,7 +3276,7 @@ function renderProfile(el){
   el.innerHTML='<button class="back-btn" id="profBack">← Назад</button><div class="sec-lbl">👤 Обо мне</div>'
     +PROFILE_FIELDS.map(([k,l,ph])=>'<div class="field-lbl">'+esc(l)+'</div><textarea class="field" data-prof="'+k+'" placeholder="'+esc(ph)+'" style="min-height:'+(k==='aiNotes'?110:58)+'px;">'+esc(S.profile[k]||'')+'</textarea>').join('')
     +'<div class="setting-row" style="border:none;"><div><div class="setting-name">Валюта</div><div class="setting-desc">Как подписывать суммы</div></div><input class="field" id="profCur" value="'+esc(S.fin.currency)+'" style="width:90px;margin:0;" maxlength="8"></div>'
-    +'<div class="setting-row" style="border:none;"><div><div class="setting-name">Вечернее напоминание</div><div class="setting-desc">В 21:00 — «запишите расходы за день»</div></div><button class="toggle'+(S.fin.eveningNudge?' on':'')+'" id="profNudge" type="button"></button></div>'
+    /* v19: вечернее напоминание — в настройках секретаря */
     +'<button class="dashed-btn" id="profChatClear" style="min-height:38px;font-size:12px;">🧹 Очистить историю чата с AI ('+S.aiChat.length+')</button><div style="height:16px;"></div>';
 }
 (function(){const root=document.getElementById('content');
@@ -3434,10 +3455,11 @@ function buildReminderItems(){
   S.tasks.forEach(t=>{if(t.done||!t.date)return;if(t.remind>0)add('t'+t.id+'@'+t.date+(t.time||''),at(t.date,t.time)-t.remind*60000,'⏰ '+t.text,t.time?('В '+t.time):('Через '+t.remind+' мин'));else if(t.time)add('tt'+t.id+'@'+t.date+t.time,at(t.date,t.time),'🕐 '+t.text,'Время задачи');});
   for(let i=0;i<7;i++){const d=new Date();d.setDate(d.getDate()+i);const ds=dateStr(d),dow=(d.getDay()+6)%7;
     S.habits.forEach(h=>{if(!h.time||h.paused||!(h.targetDays||[0,1,2,3,4,5,6]).includes(dow))return;if(i===0&&habitDone(h,d))return;add('h'+h.id+'@'+ds,at(ds,normTime(h.time)),'🔁 '+(h.emoji||'')+' '+h.name,'Время для привычки');});
-    if(S.fin.eveningNudge){const has=S.fin.tx.some(t=>t.date===ds);if(!(i===0&&has))add('fin@'+ds,at(ds,'21:00'),'💰 Запишите расходы за сегодня','Пара секунд: «обед 45000»');}}
+  }/* v19: вечернее напоминание о расходах вошло в «Итог дня» секретаря */
   S.fin.recurring.forEach(r=>{if(recStatus(r)==='paid')return;const nd=recNext(r);const d1=new Date(nd+'T19:00:00');d1.setDate(d1.getDate()-1);add('rb'+r.id+'@'+nd,d1.getTime(),'💳 Завтра платёж: '+r.name,fmtMoney(r.amount));add('r'+r.id+'@'+nd,at(nd,'10:00'),'💳 Сегодня платёж: '+r.name,fmtMoney(r.amount)+' · отметьте «Оплачено»');});
   S.fin.debts.forEach(d=>{if(d.closed||!d.due)return;add('d'+d.id+'@'+d.due,at(d.due,'10:00'),(d.dir==='owe'?'📤 Вернуть долг: ':'📥 Вам должны вернуть: ')+d.person,fmtMoney(d.left));});
   if(S.pomRunning&&S.pomEndAt>now)add('pom@'+S.pomEndAt,S.pomEndAt,S.pomMode==='work'?'🍅 Фокус-сессия завершена':'☕ Перерыв окончен',S.pomMode==='work'?'Время перерыва':'За работу!',true);
+  try{secretaryReminderItems(add,at);}catch(_){}
   return out.sort((a,b)=>a.at.localeCompare(b.at)).slice(0,400);
 }
 function cloudRemindersSoon(){if(!cloudReady()||!S.pushOn)return;clearTimeout(_remT);_remT=setTimeout(cloudRemindersNow,3000);}
@@ -3666,7 +3688,7 @@ document.getElementById('addOverlay').addEventListener('click',e=>{
 })();
 /* Ярлыки на иконке приложения (долгое нажатие): ?a=expense / ?a=task */
 (function(){try{const a=new URLSearchParams(location.search).get('a');if(!a)return;history.replaceState(history.state,'',location.pathname);
-  setTimeout(()=>{if(a==='expense'){curTab='finance';setActiveNav('finance');render();openTxForm(null,{type:'exp'});}else if(a==='task')openNewTask();},400);}catch(_){}})();
+  setTimeout(()=>{if(a==='brief'){curTab='secretary';setActiveNav('secretary');render();return;}if(a==='expense'){curTab='finance';setActiveNav('finance');render();openTxForm(null,{type:'exp'});}else if(a==='task')openNewTask();},400);}catch(_){}})();
 
 /* ================= v18: единые линейные иконки вместо эмодзи (стиль SBP One) ================= */
 const ICP={
@@ -3770,6 +3792,7 @@ function lrow(attr,icon,color,title,sub){return '<div class="lrow more-item" rol
   if(more)more.innerHTML='<div class="sheet-handle"></div>'
     +'<div class="me-card more-item" role="button" tabindex="0" data-more="profile"><span class="me-ava" id="meAva">M</span><div class="lrow-t"><b id="meName">Обо мне</b><span>Личная база для AI-помощника</span></div><span class="lrow-chev">'+ic('chevr')+'</span></div>'
     +'<div class="grp-h">'+ibox('grid','amber')+'Разделы</div><div class="lst">'
+      +lrow('data-more="secretary"','bell','orange','Секретарь','Сводка утром, итог вечером')
       +lrow('data-more="calendar"','calendar','blue','Календарь','Задачи по датам')
       +lrow('data-more="projects"','folder','amber','Проекты','Задачи по проектам')
       +lrow('data-more="notes"','note','green','Заметки','Мысли и списки')+'</div>'
@@ -3792,6 +3815,116 @@ function updateMeCard(){const nm=((S.profile&&S.profile.name)||'').trim();const 
 
 /* обёртки: прогон иконок после динамических обновлений */
 (function(){const _u=updateCloudUI;updateCloudUI=function(m){_u(m);emojiPass(document.getElementById('cloudBox'));};const _r=renderSubList;renderSubList=function(){_r();emojiPass(document.getElementById('subList'));};})();
+
+/* ================= v19: СЕКРЕТАРЬ — сводка утром, итог вечером, повестка дня ================= */
+function normSec(){
+  if(!S.sec||typeof S.sec!=='object'||Array.isArray(S.sec))S.sec={};
+  const d=S.sec,okT=v=>/^\d{2}:\d{2}$/.test(v||'');
+  if(d.mornOn==null)d.mornOn=true;if(d.eveOn==null)d.eveOn=true;
+  if(!okT(d.morn)){const w=hm2min((S.planner&&S.planner.wake)||'07:30');d.morn=min2hm(Math.min(w+30,11*60));}
+  if(!okT(d.eve))d.eve='21:30';
+}
+normSec();
+function addDaysStr(ds,n){const d=new Date(ds+'T00:00:00');d.setDate(d.getDate()+n);return dateStr(d);}
+/** Всё, что относится ко дню ds: задачи (с временем и без), просрочка, платежи, долги, привычки. */
+function dayAgenda(ds){
+  const td=todayStr(),isToday=ds===td,dow=(new Date(ds+'T00:00:00').getDay()+6)%7;
+  const open=S.tasks.filter(t=>!t.done);
+  const overdue=isToday?open.filter(t=>t.date&&t.date<td):[];
+  const dayT=open.filter(t=>t.date===ds);
+  const timed=dayT.filter(t=>t.time).sort((a,b)=>a.time.localeCompare(b.time));
+  const untimed=dayT.filter(t=>!t.time).sort((a,b)=>rankTask(b)-rankTask(a));
+  const bills=S.fin.recurring.filter(r=>{const st=recStatus(r);if(st==='paid')return false;const nd=recNext(r);return nd===ds||(isToday&&nd<ds);});
+  const debts=S.fin.debts.filter(d=>!d.closed&&d.due&&(d.due===ds||(isToday&&d.due<ds)));
+  const habits=S.habits.filter(h=>!h.paused&&(h.targetDays||[0,1,2,3,4,5,6]).includes(dow));
+  const dObj=new Date(ds+'T00:00:00');const habDone=habits.filter(h=>habitDone(h,dObj)).length;
+  return {ds,isToday,overdue,timed,untimed,bills,debts,habits,habDone,main:isToday?getMainTask():null};
+}
+function dayStats(ds){
+  const done=S.tasks.filter(t=>t.done&&t.doneAt&&dateStr(new Date(t.doneAt))===ds).length;
+  const tx=S.fin.tx.filter(t=>t.date===ds);
+  return {done,spent:tx.filter(t=>t.type!=='inc').reduce((a,t)=>a+(+t.amount),0),earned:tx.filter(t=>t.type==='inc').reduce((a,t)=>a+(+t.amount),0),txCount:tx.length};
+}
+function plural(n,a,b,c){n=Math.abs(n)%100;const m=n%10;if(n>10&&n<20)return c;if(m>1&&m<5)return b;if(m===1)return a;return c;}
+function morningText(ds){
+  const a=dayAgenda(ds),n=a.timed.length+a.untimed.length+a.overdue.length;const parts=[];
+  parts.push(n?(n+' '+plural(n,'задача','задачи','задач')+(a.overdue.length?' (просрочено '+a.overdue.length+')':'')):'Задач нет — свободный день');
+  if(a.timed.length)parts.push('первая в '+a.timed[0].time+': '+a.timed[0].text.slice(0,40));
+  else if(a.untimed.length)parts.push('главное: '+a.untimed[0].text.slice(0,40));
+  if(a.bills.length)parts.push('платёж: '+a.bills.map(r=>r.name+' '+fmtShort(r.amount)).join(', '));
+  if(a.debts.length)parts.push('долг: '+a.debts.map(d=>d.person).join(', '));
+  if(a.habits.length)parts.push('привычек: '+a.habits.length);
+  return parts.join(' · ').slice(0,270);
+}
+/* Серверные напоминания секретаря (добавляются к остальным в buildReminderItems) */
+function secretaryReminderItems(add,at){
+  const td=todayStr();
+  for(let i=0;i<2;i++){const ds=addDaysStr(td,i);
+    if(S.sec.mornOn)add('brief@'+ds,at(ds,S.sec.morn),'☀️ Сводка на день',morningText(ds));
+    if(S.sec.eveOn){const st=i===0?dayStats(ds):null;const nTom=dayAgenda(addDaysStr(ds,1));const k=nTom.timed.length+nTom.untimed.length;
+      add('eve@'+ds,at(ds,S.sec.eve),'🌙 Итог дня',(st&&!st.txCount?'Запишите расходы за сегодня. ':'')+'Проверьте, что сделано, и что перенести. На завтра: '+k+' '+plural(k,'задача','задачи','задач')+'.');}
+  }
+}
+/* Если приложение открыто в момент сводки — показываем её здесь же (без сервера). */
+function checkSecretaryLocal(){
+  if(!S.sec)return;const now=new Date(),td=todayStr(),cur=now.getHours()*60+now.getMinutes();
+  const fire=(key,tm,title,body)=>{if(S._fired[key])return;const t=hm2min(tm);if(cur<t||cur-t>90)return;S._fired[key]=Date.now();save();if(inQuietHours())return;notif(title,body);};
+  if(S.sec.mornOn)fire('brief@'+td,S.sec.morn,'☀️ Сводка на день',morningText(td));
+  if(S.sec.eveOn)fire('eve@'+td,S.sec.eve,'🌙 Итог дня','Откройте «Секретарь»: что сделано и что перенести на завтра');
+}
+setInterval(checkSecretaryLocal,60000);setTimeout(checkSecretaryLocal,3000);
+/* Карточка-вход на «Сегодня» */
+function secTodayHtml(){
+  if(S.searchQuery||S.tagFilter)return '';
+  const a=dayAgenda(todayStr()),n=a.timed.length+a.untimed.length;
+  const bits=[n+' '+plural(n,'дело','дела','дел')];if(a.timed.length)bits.push('первое в '+a.timed[0].time);if(a.bills.length)bits.push(a.bills.length+' '+plural(a.bills.length,'платёж','платежа','платежей'));if(a.habits.length)bits.push('привычки '+a.habDone+'/'+a.habits.length);
+  return '<div class="prog-card sec-entry" id="secEntry" role="button" tabindex="0">'+ibox('bell','orange')+'<div class="lrow-t"><b>Сводка дня</b><span>'+esc(bits.join(' · '))+'</span></div><span class="lrow-chev">'+ic('chevr')+'</span></div>';
+}
+/* Экран «Секретарь» */
+var secDay=0;/* 0 — сегодня, 1 — завтра */
+function agRow(time,icon,color,title,sub,attrs,extra){return '<div class="ag-row" '+(attrs||'')+'><span class="ag-time">'+(time||'')+'</span>'+ibox(icon,color,true)+'<div class="lrow-t"><b>'+title+'</b>'+(sub?'<span>'+sub+'</span>':'')+'</div>'+(extra||'')+'</div>';}
+function renderSecretary(el){
+  const td=todayStr(),ds=addDaysStr(td,secDay),a=dayAgenda(ds),d=new Date(ds+'T00:00:00');
+  let h='<button class="back-btn" id="secBack">← Назад</button>';
+  h+='<div class="sec-hero">'+ibox('bell','orange')+'<div class="lrow-t"><b>'+(secDay?'Завтра':'Сегодня')+', '+d.getDate()+' '+MO[d.getMonth()]+'</b><span>'+esc(morningText(ds))+'</span></div></div>';
+  h+='<div class="chips seg">'+[['0','Сегодня'],['1','Завтра']].map(([v,l])=>'<button class="chip'+(String(secDay)===v?' active':'')+'" data-secday="'+v+'">'+l+'</button>').join('')+'</div>';
+  if(!(S.pushOn&&cloudReady()))h+='<div class="sec-warn" id="secPush" role="button" tabindex="0">'+ibox('bell','gray',true)+'<div class="lrow-t"><b>Включите уведомления</b><span>Чтобы сводка приходила, даже когда приложение закрыто</span></div><span class="lrow-chev">'+ic('chevr')+'</span></div>';
+  let list='';
+  if(a.overdue.length)list+='<div class="ag-h od">Просрочено</div>'+a.overdue.map(t=>agRow('','alert','red',esc(t.text),'было '+esc(fmtNoteDate(t.date)),'data-agtask="'+t.id+'"','<button class="fin-mini" data-agdone="'+t.id+'">Готово</button>')).join('');
+  if(a.timed.length)list+='<div class="ag-h">По времени</div>'+a.timed.map(t=>agRow(t.time,'clock','blue',esc(t.text),t.estimate?'~'+estLabel(t.estimate,true):'','data-agtask="'+t.id+'"','<button class="fin-mini" data-agdone="'+t.id+'">Готово</button>')).join('');
+  if(a.untimed.length)list+='<div class="ag-h">В течение дня</div>'+a.untimed.map(t=>agRow('','checkc','amber',esc(t.text),t.tag?'#'+esc(t.tag):'','data-agtask="'+t.id+'"','<button class="fin-mini" data-agdone="'+t.id+'">Готово</button>')).join('');
+  if(a.bills.length||a.debts.length)list+='<div class="ag-h">Деньги</div>'+a.bills.map(r=>agRow('','card','red',esc(r.name),esc(fmtMoney(r.amount))+(recStatus(r)==='overdue'?' · просрочен':''),'',secDay?'':'<button class="fin-mini" data-recpay2="'+r.id+'">Оплачено</button>')).join('')+a.debts.map(x=>agRow('','swap','gray',(x.dir==='owe'?'Вернуть: ':'Вам вернут: ')+esc(x.person),esc(fmtMoney(x.left)),'','')).join('');
+  if(a.habits.length){const dObj=new Date(ds+'T00:00:00');list+='<div class="ag-h">Привычки · '+a.habDone+'/'+a.habits.length+'</div>'+a.habits.map(hb=>{const done=habitDone(hb,dObj);return agRow('','flame',done?'green':'orange',esc(hb.name),hb.time?'в '+esc(hb.time):'','',secDay?'':'<button class="fin-mini'+(done?' on':'')+'" data-aghab="'+hb.id+'">'+(done?'✓ Есть':'Отметить')+'</button>');}).join('');}
+  h+=list?'<div class="ag-card">'+list+'</div>':'<div class="empty"><div class="empty-tx">На этот день ничего не запланировано</div></div>';
+  if(!secDay){
+    const st=dayStats(td),left=a.overdue.length+a.timed.length+a.untimed.length;
+    h+='<div class="sec-lbl">Итог дня</div><div class="stat-row"><div class="stat-card"><div class="stat-val">'+st.done+'</div><div class="stat-lbl">Сделано</div></div><div class="stat-card"><div class="stat-val">'+left+'</div><div class="stat-lbl">Осталось</div></div><div class="stat-card"><div class="stat-val">'+esc(fmtShort(st.spent))+'</div><div class="stat-lbl">Потрачено</div></div></div>';
+    if(left)h+='<button class="dashed-btn" id="secMove">Перенести невыполненное на завтра ('+left+')</button>';
+    if(hasApiKey())h+='<button class="dashed-btn" id="secAI">Попросить AI разобрать мой день</button>';
+  }
+  h+='<div class="sec-lbl">Настройки секретаря</div><div class="lst">'
+    +'<div class="set-line">'+ibox('sun','amber',true)+'<div class="lrow-t"><b>Утренняя сводка</b><span>Дела, платежи и привычки на день</span></div><input type="time" class="field sec-time" id="secMorn" value="'+S.sec.morn+'"><button class="toggle'+(S.sec.mornOn?' on':'')+'" id="secMornOn" type="button" aria-label="Утренняя сводка"></button></div>'
+    +'<div class="set-line">'+ibox('moon','purple',true)+'<div class="lrow-t"><b>Вечерний итог</b><span>Что сделано и что на завтра</span></div><input type="time" class="field sec-time" id="secEve" value="'+S.sec.eve+'"><button class="toggle'+(S.sec.eveOn?' on':'')+'" id="secEveOn" type="button" aria-label="Вечерний итог"></button></div>'
+    +'</div><div style="height:12px;"></div>';
+  el.innerHTML=h;
+}
+(function(){const root=document.getElementById('content');
+  root.addEventListener('click',e=>{
+    if(curTab==='today'){if(e.target.closest('#secEntry')){curTab='secretary';secDay=0;setActiveNav('secretary');render();}return;}
+    if(curTab!=='secretary')return;let n;
+    if(e.target.closest('#secBack')){curTab='today';setActiveNav('today');render();return;}
+    if((n=e.target.closest('[data-secday]'))){secDay=+n.dataset.secday;render();return;}
+    if(e.target.closest('#secPush')){syncSettings();syncPinUI();updateMemBar();renderTagColors();openSheet('settingsOverlay');return;}
+    if((n=e.target.closest('[data-agdone]'))){e.stopPropagation();taskToggleDone(+n.dataset.agdone);toast('Готово','ok');return;}
+    if((n=e.target.closest('[data-recpay2]'))){payRecurring(+n.dataset.recpay2);return;}
+    if((n=e.target.closest('[data-aghab]'))){const hb=S.habits.find(x=>x.id===+n.dataset.aghab);if(!hb)return;const d0=new Date();d0.setHours(0,0,0,0);const nv=habitDone(hb,d0)?0:1;habitSet(hb,d0,nv);refreshHabit(hb);if(nv&&navigator.vibrate)navigator.vibrate(20);save();render();return;}
+    if((n=e.target.closest('[data-agtask]'))){openEditTask(+n.dataset.agtask);return;}
+    if(e.target.closest('#secMove')){const td=todayStr(),tm=addDaysStr(td,1);const list=S.tasks.filter(t=>!t.done&&(!t.date||t.date<=td)&&t.date);const ids=list.map(t=>[t.id,t.date]);if(!ids.length)return;confirm2('Перенести на завтра?','Невыполненных задач: '+ids.length+'. Они переедут на завтра.',()=>{list.forEach(t=>t.date=tm);save();render();scheduleReminders();toastUndo('Перенесено: '+ids.length,()=>{ids.forEach(([id,dt])=>{const t=S.tasks.find(x=>x.id===id);if(t)t.date=dt;});save();render();scheduleReminders();});},'Перенести');return;}
+    if(e.target.closest('#secAI')){openAssistant();const i=document.getElementById('aiIn'),b=document.getElementById('aiGoBtn');if(i&&b){i.value='Разбери мой день: что сделать в первую очередь, что можно перенести, на что обратить внимание по деньгам.';b.click();}return;}
+    const t=e.target.closest('#secMornOn,#secEveOn');if(t){const k=t.id==='secMornOn'?'mornOn':'eveOn';S.sec[k]=!S.sec[k];t.classList.toggle('on',S.sec[k]);save();cloudRemindersSoon();return;}
+  });
+  root.addEventListener('change',e=>{if(curTab!=='secretary')return;const id=e.target&&e.target.id;if((id==='secMorn'||id==='secEve')&&/^\d{2}:\d{2}$/.test(e.target.value)){S.sec[id==='secMorn'?'morn':'eve']=e.target.value;save();cloudRemindersSoon();toast('Время сохранено','ok');}});
+})();
 
 /* ===== NAVIGATION ===== */
 document.querySelectorAll('.nav-btn[data-nav]').forEach(b=>b.addEventListener('click',function(){const nav=this.dataset.nav;if(nav==='more'){openSheet('moreOverlay');return;}curTab=nav;smartListOpen=null;setActiveNav(nav);render();}));
@@ -3876,7 +4009,7 @@ function applyRemoteState(ns,msg){
   S.selectedTasks=[];
   /* Не даём чужой вкладке «погасить» идущий здесь таймер и вызвать ложное завершение сессии. */
   if(wasRunning){S.pomEndAt=localEndAt;S.pomRunning=true;S.pomMode=localMode;}
-  normFin();normProfile();S.habits.forEach(refreshHabit);applyTheme();applyAccent();applyCompact();applyFontScale();applySystemTheme();scheduleReminders();render();toast(msg||'🔄 Данные обновлены в другой вкладке','ok');
+  normFin();normProfile();try{normSec();}catch(_){}S.habits.forEach(refreshHabit);applyTheme();applyAccent();applyCompact();applyFontScale();applySystemTheme();scheduleReminders();render();toast(msg||'🔄 Данные обновлены в другой вкладке','ok');
 }
 window.addEventListener('storage',e=>{if(e.key!=='momentum_merged_v1'||!e.newValue)return;try{const ns=JSON.parse(e.newValue);if(!ns||typeof ns!=='object'||!Array.isArray(ns.tasks))return;applyRemoteState(ns);}catch(_){}});
 /* Смена суток в долгой сессии: обновляем дату в шапке, сбрасываем повторы, гоним автоархив. */
