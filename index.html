@@ -544,9 +544,47 @@ body:not(.manual-sort) .drag-handle{display:none;}
 .ai-msg{padding:9px 11px;border-radius:12px;margin-bottom:7px;font-size:13px;line-height:1.55;max-width:92%;word-wrap:break-word;}
 .ai-msg.me{background:var(--a);color:#fff;align-self:flex-end;border-bottom-right-radius:4px;}
 .ai-msg.bot{background:var(--s2);color:var(--t);align-self:flex-start;border-bottom-left-radius:4px;}
+/* ===== v16: PIN, частые расходы ===== */
+.pin-lock{position:fixed;inset:0;z-index:1000;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;padding:calc(var(--st) + 20px) 24px calc(var(--sb) + 20px);gap:14px;}
+html.pin-locked body{overflow:hidden;}
+.pin-logo{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;background:var(--ag);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.pin-title{font-size:15px;color:var(--t2);}
+.pin-dots{display:flex;gap:16px;margin:8px 0 2px;}
+.pin-dots i{width:15px;height:15px;border-radius:50%;border:2px solid var(--t3);transition:background .12s,border-color .12s;}
+.pin-dots i.on{background:var(--a);border-color:var(--a);}
+.pin-dots.shake{animation:pinshake .35s;}
+@keyframes pinshake{20%,60%{transform:translateX(-9px);}40%,80%{transform:translateX(9px);}}
+.pin-msg{min-height:18px;font-size:12px;color:var(--t3);text-align:center;}
+.pin-msg.err{color:var(--red);}
+.pin-pad{display:grid;grid-template-columns:repeat(3,74px);gap:14px 26px;margin-top:6px;}
+.pin-key{width:74px;height:74px;border-radius:50%;background:var(--s2);border:1px solid var(--b2);color:var(--t);font-size:28px;font-family:'DM Sans',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.pin-key:active{background:var(--a);color:#fff;transform:scale(.94);}
+.pin-key.txt{background:none;border:none;font-size:14px;color:var(--a);}
+.pin-help{font-size:13px;color:var(--t2);text-align:center;line-height:1.5;margin-bottom:12px;}
+.pin-link{background:none;border:none;color:var(--a);font-size:13px;margin-top:12px;cursor:pointer;width:100%;font-family:'DM Sans',sans-serif;}
+#pinForgotBox{width:100%;max-width:340px;}
+.qrow{padding-bottom:6px;}
+.chip.qexp{background:var(--s1);border-color:var(--b2);color:var(--t);font-weight:600;}
+.chip.qexp.inc{color:var(--grn);}
+.chip.qexp.editing{border-style:dashed;border-color:var(--a);}
+.chip.qsug{border-style:dashed;}
+.chip.qnew{color:var(--a);}
 </style>
 </head>
 <body>
+<div id="pinLock" class="pin-lock" role="dialog" aria-modal="true" aria-label="Экран блокировки">
+  <div class="pin-logo">Momentum</div>
+  <div class="pin-title" id="pinTitle">Введите PIN-код</div>
+  <div class="pin-dots" id="pinDots"><i></i><i></i><i></i><i></i></div>
+  <div class="pin-msg" id="pinMsg"></div>
+  <div class="pin-pad" id="pinPad">
+    <button class="pin-key" data-pk="1">1</button><button class="pin-key" data-pk="2">2</button><button class="pin-key" data-pk="3">3</button>
+    <button class="pin-key" data-pk="4">4</button><button class="pin-key" data-pk="5">5</button><button class="pin-key" data-pk="6">6</button>
+    <button class="pin-key" data-pk="7">7</button><button class="pin-key" data-pk="8">8</button><button class="pin-key" data-pk="9">9</button>
+    <button class="pin-key txt" id="pinForgot" type="button">Забыли?</button><button class="pin-key" data-pk="0">0</button><button class="pin-key txt" data-pk="del" aria-label="Стереть">⌫</button>
+  </div>
+  <div id="pinForgotBox" style="display:none;"></div>
+</div>
 <div class="glow g1"></div><div class="glow g2"></div><div class="glow g3"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="app">
@@ -689,9 +727,9 @@ body:not(.manual-sort) .drag-handle{display:none;}
   <select class="field" id="goalHorizon"><option value="year">🗓 Год</option><option value="quarter">📆 Квартал</option><option value="month" selected>📅 Месяц</option></select>
   <div class="field-lbl">Сфера жизни</div>
   <div class="sphere-pick" id="spherePick"></div>
-  <div class="field-lbl">Цель</div><input class="field" id="goalText" placeholder="Например: Накопить 300000">
+  <div class="field-lbl">Цель</div><input class="field" id="goalText" placeholder="Например: Пробежать 100 км">
   <div class="field-lbl">Числовая цель (необязательно)</div>
-  <div style="display:flex;gap:8px;"><input class="field" id="goalTarget" type="number" placeholder="300000" style="flex:1;"><input class="field" id="goalUnit" placeholder="₽ / кг / раз" style="width:110px;"></div>
+  <div style="display:flex;gap:8px;"><input class="field" id="goalTarget" type="number" placeholder="100" style="flex:1;"><input class="field" id="goalUnit" placeholder="км / книг / раз" style="width:110px;"></div>
   <div class="field-lbl" id="goalCurLbl" style="display:none;">Текущий прогресс</div><input class="field" id="goalCurrent" type="number" placeholder="0" style="display:none;">
   <button class="save-btn" id="saveGoalBtn">💾 Создать цель</button>
   <button class="del-btn" id="delGoalBtn" style="display:none">🗑 Удалить цель</button>
@@ -706,11 +744,7 @@ body:not(.manual-sort) .drag-handle{display:none;}
     <div class="more-item" role="button" tabindex="0" data-more="stats"><span class="more-ic">📊</span><span>Статистика</span></div>
     <div class="more-item" role="button" tabindex="0" data-more="pomodoro"><span class="more-ic">⏱</span><span>Фокус</span></div>
     <div class="more-item" role="button" tabindex="0" data-more="profile"><span class="more-ic">👤</span><span>Обо мне</span></div>
-    <div class="more-sec">Инструменты</div>
-    <div class="more-item" role="button" tabindex="0" data-more="assistant"><span class="more-ic">🤖</span><span>AI-помощник</span></div>
-    <div class="more-item" role="button" tabindex="0" data-more="review"><span class="more-ic">📒</span><span>Обзор недели</span></div>
-    <div class="more-item" role="button" tabindex="0" data-more="settings"><span class="more-ic">⚙️</span><span>Настройки</span></div>
-  </div>
+      </div>
 </div></div>
 <div class="overlay" id="aiOverlay"><div class="sheet">
   <div class="sheet-handle"></div>
@@ -746,10 +780,10 @@ body:not(.manual-sort) .drag-handle{display:none;}
   <div class="sheet-handle"></div><div class="sheet-title">⚙️ Настройки</div>
   <div class="setting-row" style="border:none;padding-bottom:6px;"><div><div class="setting-name">☁️ Облако: синхронизация и push</div><div class="setting-desc" id="cloudStatus">Загрузка…</div></div></div>
   <div id="cloudBox"></div>
-  <div class="setting-row"><div><div class="setting-name">Тёмная тема</div><div class="setting-desc">Тёмный фон</div></div><button class="toggle on" id="toggleTheme"></button></div>
+  <div class="setting-row"><div><div class="setting-name">🔒 PIN-код при входе</div><div class="setting-desc">4 цифры · хранится только на этом телефоне</div></div><button class="toggle" id="togglePin" type="button" aria-label="PIN-код"></button></div>
+  <div class="setting-row" id="pinAfterRow" style="display:none;"><div><div class="setting-name">Блокировать</div><div class="setting-desc"><button class="pin-link" id="pinChange" style="margin:0;width:auto;padding:0;font-size:11px;">Сменить PIN</button></div></div><select class="field" id="pinAfterSel" style="width:130px;margin:0;padding:6px 8px;font-size:12px;"><option value="0">Сразу</option><option value="1">Через 1 мин</option><option value="5">Через 5 мин</option></select></div>
+  <div class="setting-row"><div><div class="setting-name">Тема</div><div class="setting-desc">Оформление приложения</div></div><select class="field" id="themeModeSelect" style="width:150px;margin:0;padding:6px 8px;font-size:12px;"><option value="dark">🌙 Тёмная</option><option value="light">☀️ Светлая</option><option value="auto">🕖 По времени суток</option><option value="system">📱 Как в системе</option></select></div>
   <div class="setting-row"><div><div class="setting-name">AMOLED</div><div class="setting-desc">Чёрный фон для OLED</div></div><button class="toggle" id="toggleAMOLED"></button></div>
-  <div class="setting-row"><div><div class="setting-name">Авто-тема</div><div class="setting-desc">Светлая днём, тёмная ночью</div></div><button class="toggle" id="toggleAutoTheme"></button></div>
-  <div class="setting-row"><div><div class="setting-name">Тема как в системе</div><div class="setting-desc">Следовать настройке устройства</div></div><button class="toggle" id="toggleSystemTheme"></button></div>
   <div class="setting-row"><div><div class="setting-name">Компактный режим</div><div class="setting-desc">Плотнее список задач</div></div><button class="toggle" id="toggleCompact"></button></div>
   <div class="setting-row"><div><div class="setting-name">Размер шрифта</div><div class="setting-desc">Для удобства чтения</div></div>
     <select class="field" id="fontScaleSelect" style="width:100px;margin:0;padding:6px 8px;font-size:12px;">
@@ -794,6 +828,7 @@ body:not(.manual-sort) .drag-handle{display:none;}
   <!-- FIX: v13 аудит — архив убран из меню, доступен из настроек -->
   <button class="dashed-btn" id="openArchiveBtn" style="margin:0 0 10px;min-height:38px;font-size:12px;">📦 Открыть архив</button>
   <div class="setting-row"><div><div class="setting-name">Автоперенос просрочки</div><div class="setting-desc">При новом дне двигать просроченные на сегодня</div></div><button class="toggle" id="toggleAutoRollover"></button></div>
+  <details class="adv"><summary class="setting-desc" style="padding:10px 0;cursor:pointer;font-size:12px;">⚙️ Дополнительно: свой ключ Claude (если без облака)</summary>
   <div class="setting-row"><div><div class="setting-name">AI API ключ</div><div class="setting-desc">Не нужен, если вы вошли в облако — AI работает через сервер</div></div></div>
   <input class="field" id="apiKeyField" type="password" placeholder="sk-ant-api03-..." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
   <div class="setting-desc" style="margin:-6px 0 10px;color:var(--t3);font-size:10px;line-height:1.4;">🔐 По умолчанию ключ живёт в sessionStorage и стирается при закрытии браузера. ⚠️ Используйте личный ключ только на своём устройстве; не публикуйте файл с введённым ключом.</div>
@@ -801,18 +836,18 @@ body:not(.manual-sort) .drag-handle{display:none;}
   <div class="setting-row"><div><div class="setting-name">Модель AI</div><div class="setting-desc">ID модели Anthropic для онлайн-ответов</div></div></div>
   <input class="field" id="aiModelField" type="text" placeholder="claude-sonnet-5-5" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
   <div class="setting-desc" id="aiHttpHint" style="margin:-6px 0 10px;color:var(--t3);font-size:10px;line-height:1.4;">🌐 Онлайн-AI работает только при открытии приложения по <b>http(s)</b> (например, с хостинга). По <b>file://</b> (двойной клик по файлу) запросы к API блокируются браузером — используется локальный режим.</div>
+  </details>
   <div class="setting-row"><div><div class="setting-name">Цвета тегов</div></div></div>
   <div id="tagColorsList" style="margin-bottom:8px;"></div>
   <div class="setting-row"><div><div class="setting-name">Память</div></div></div>
   <div class="mem-bar"><div class="mem-fill-bg"><div class="mem-fill" id="memFill"></div></div><div class="mem-txt" id="memTxt">—</div></div>
-  <div class="setting-row"><div><div class="setting-name">Резервная копия</div><div class="setting-desc" id="lastBackupTxt">—</div></div><button class="dashed-btn" id="copyDataBtn" style="width:auto;margin:0;padding:6px 10px;font-size:11px;min-height:34px;">📋 Скопировать</button></div>
   <div class="setting-row"><div><div class="setting-name">Файл данных</div><div class="setting-desc">Сохранить или загрузить .json (без API-ключа)</div></div><div style="display:flex;gap:6px;"><button class="dashed-btn" id="exportBtn" style="width:auto;margin:0;padding:6px 10px;font-size:11px;min-height:34px;">📤 Экспорт</button><button class="dashed-btn" id="importBtn" style="width:auto;margin:0;padding:6px 10px;font-size:11px;min-height:34px;">📥 Импорт</button></div></div>
   <div class="setting-row"><div><div class="setting-name">Задачи в календарь</div><div class="setting-desc">Файл .ics для Google/Apple Calendar</div></div><button class="dashed-btn" id="icsBtn" style="width:auto;margin:0;padding:6px 10px;font-size:11px;min-height:34px;">📅 Экспорт .ics</button></div>
   <div class="setting-row"><div><div class="setting-name">Авто-резервная копия</div><div class="setting-desc">Скачивать .json раз в неделю при открытии (браузер может спросить разрешение)</div></div><button class="toggle" id="toggleAutoBackup"></button></div>
   <div style="height:6px;"></div>
   <button class="save-btn" id="saveSettingsBtn" style="margin-bottom:10px;">✓ Готово</button>
   <button class="del-btn" id="clearDataBtn">🗑 Сбросить все данные</button>
-  <div style="text-align:center;font-size:10px;color:var(--t4);margin-top:14px;">Momentum · v15</div>
+  <div style="text-align:center;font-size:10px;color:var(--t4);margin-top:14px;">Momentum · v16</div>
 </div></div>
 <div class="overlay" id="onboardOverlay"><div class="sheet">
   <div class="sheet-handle"></div><div class="sheet-title">👋 Добро пожаловать в Momentum</div>
@@ -833,6 +868,8 @@ body:not(.manual-sort) .drag-handle{display:none;}
 </div></div>
 <script>
 "use strict";
+/* v16: если задан PIN — закрываем экран ДО отрисовки данных */
+try{if(localStorage.getItem('momentum_pin')){document.getElementById('pinLock').style.display='flex';document.documentElement.classList.add('pin-locked');}}catch(_){}
 /* ===== КОНСТАНТЫ (вместо «магических чисел») ===== */
 const REMINDER_WINDOW_MS = 6 * 3600000;   /* окно «догоняющих» напоминаний после пропущенного времени */
 const SAVE_DEBOUNCE_MS   = 280;           /* дебаунс отложенного сохранения saveSoon() */
@@ -1263,7 +1300,7 @@ const ACCENT_COLORS={purple:'#7c6ef7',green:'#00c896',blue:'#4d94ff',orange:'#ff
 function applyAccent(){document.body.className=document.body.className.replace(/accent-\w+/g,'').trim();document.body.classList.add('accent-'+(S.accent||'purple'));const m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',ACCENT_COLORS[S.accent]||'#7c6ef7');}
 function checkAutoTheme(){if(S.systemTheme){applySystemTheme();return;}if(!S.autoTheme)return;const h=new Date().getHours();const wantDark=(h>=19||h<7);if(wantDark&&S.theme!=='dark'){S.theme='dark';save();applyTheme();}else if(!wantDark&&S.theme!=='light'){S.theme='light';save();applyTheme();}}
 /** Внешний вид: тема, AMOLED, авто/системная тема, шрифт, компактность, акцент. */
-function syncAppearanceSettings(){applyTheme();document.getElementById('toggleTheme').classList.toggle('on',S.theme==='dark');document.getElementById('toggleAMOLED').classList.toggle('on',S.amoled);document.getElementById('toggleAutoTheme').classList.toggle('on',S.autoTheme);var _st=document.getElementById('toggleSystemTheme');if(_st)_st.classList.toggle('on',S.systemTheme);var _fs=document.getElementById('fontScaleSelect');if(_fs)_fs.value=S.fontScale||'normal';document.getElementById('toggleCompact').classList.toggle('on',S.compact);document.querySelectorAll('.color-swatch').forEach(sw=>sw.classList.toggle('sel',sw.dataset.accent===(S.accent||'purple')));}
+function syncAppearanceSettings(){applyTheme();var _tm=document.getElementById('themeModeSelect');if(_tm)_tm.value=S.systemTheme?'system':(S.autoTheme?'auto':S.theme);document.getElementById('toggleAMOLED').classList.toggle('on',S.amoled);var _fs=document.getElementById('fontScaleSelect');if(_fs)_fs.value=S.fontScale||'normal';document.getElementById('toggleCompact').classList.toggle('on',S.compact);document.querySelectorAll('.color-swatch').forEach(sw=>sw.classList.toggle('sel',sw.dataset.accent===(S.accent||'purple')));}
 /** Уведомления: пуши, звук, тихие часы (тумблер + диапазон). */
 function syncNotifSettings(){document.getElementById('toggleNotif').classList.toggle('on',S.notif);document.getElementById('toggleSound').classList.toggle('on',S.sound);var _tq=document.getElementById('toggleQuiet');if(_tq)_tq.classList.toggle('on',S.quietEnabled);var _qr=document.getElementById('quietRange');if(_qr)_qr.style.display=S.quietEnabled?'':'none';var _qf=document.getElementById('quietFromInp');if(_qf)_qf.value=S.quietFrom||'22:00';var _qt=document.getElementById('quietToInp');if(_qt)_qt.value=S.quietTo||'08:00';}
 /** Pomodoro: длительности работы/перерывов, дневная цель, автостарт. */
@@ -1274,11 +1311,9 @@ function syncDataSettings(){document.getElementById('archiveDaysSelect').value=S
 function syncAiSettings(){document.getElementById('apiKeyField').value=S.apiKey||'';var _kp=document.getElementById('toggleKeyPersist');if(_kp)_kp.classList.toggle('on',!!S.apiKeyPersist);var _am=document.getElementById('aiModelField');if(_am)_am.value=S.aiModel||'claude-sonnet-5-5';var _ah=document.getElementById('aiHttpHint');if(_ah&&location.protocol==='file:')_ah.style.color='var(--yel)';}
 /** Синхронизирует ВСЕ контролы экрана настроек с состоянием S (разбито по группам). */
 function syncSettings(){syncAppearanceSettings();syncNotifSettings();syncPomoSettings();syncDataSettings();syncAiSettings();}
-document.getElementById('settingsBtn').addEventListener('click',()=>{syncSettings();updateMemBar();renderTagColors();openSheet('settingsOverlay');});
-document.getElementById('toggleTheme').addEventListener('click',function(){S.theme=S.theme==='dark'?'light':'dark';save();applyTheme();this.classList.toggle('on',S.theme==='dark');});
+document.getElementById('settingsBtn').addEventListener('click',()=>{syncSettings();syncPinUI();updateMemBar();renderTagColors();openSheet('settingsOverlay');});
+document.getElementById('themeModeSelect').addEventListener('change',function(){const v=this.value;S.systemTheme=(v==='system');S.autoTheme=(v==='auto');if(v==='dark'||v==='light')S.theme=v;save();applyTheme();checkAutoTheme();});/* v16: один выбор вместо трёх переключателей */
 document.getElementById('toggleAMOLED').addEventListener('click',function(){S.amoled=!S.amoled;save();applyAMOLED();this.classList.toggle('on',S.amoled);});
-document.getElementById('toggleAutoTheme').addEventListener('click',function(){S.autoTheme=!S.autoTheme;save();this.classList.toggle('on',S.autoTheme);checkAutoTheme();syncSettings();});
-document.getElementById('toggleSystemTheme').addEventListener('click',function(){S.systemTheme=!S.systemTheme;if(S.systemTheme){S.autoTheme=false;}save();this.classList.toggle('on',S.systemTheme);applySystemTheme();syncSettings();});
 document.getElementById('fontScaleSelect').addEventListener('change',function(){S.fontScale=['small','normal','large'].includes(this.value)?this.value:'normal';save();applyFontScale();});
 document.getElementById('toggleCompact').addEventListener('click',function(){S.compact=!S.compact;save();applyCompact();this.classList.toggle('on',S.compact);});
 document.querySelectorAll('.color-swatch[data-accent]').forEach(sw=>sw.addEventListener('click',function(){S.accent=this.dataset.accent;save();applyAccent();document.querySelectorAll('.color-swatch').forEach(x=>x.classList.toggle('sel',x===this));}));
@@ -1395,7 +1430,6 @@ function icsRRule(t){const n=Math.max(1,t.repeatEvery||1);const ICSD={0:'SU',1:'
   return '';}
 function exportICS(){const tasks=S.tasks.filter(t=>t.date&&!t.done);if(!tasks.length){toast('Нет задач с датой','err');return;}const stamp=_icsUTC(new Date());const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Momentum//RU//','CALSCALE:GREGORIAN'];tasks.forEach(t=>{lines.push('BEGIN:VEVENT','UID:momentum-'+t.id+'@local','DTSTAMP:'+stamp);if(t.time){const p=t.date.split('-').map(Number),tm=t.time.split(':').map(Number);const start=new Date(p[0],p[1]-1,p[2],tm[0],tm[1],0);const end=new Date(start.getTime()+(t.estimate>0?t.estimate:30)*60000);lines.push('DTSTART:'+_icsUTC(start),'DTEND:'+_icsUTC(end));if(t.remind>0)lines.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(t.text),'TRIGGER:-PT'+t.remind+'M','END:VALARM');}else{lines.push('DTSTART;VALUE=DATE:'+t.date.replace(/-/g,''));}if(t.repeat&&t.repeat!=='none'){const _rr=icsRRule(t);if(_rr)lines.push(_rr);}lines.push('SUMMARY:'+icsEsc((t.priority==='p1'?'🔴 ':'')+t.text));if(t.note)lines.push('DESCRIPTION:'+icsEsc(t.note));lines.push('END:VEVENT');});lines.push('END:VCALENDAR');const blob=new Blob([lines.join('\r\n')],{type:'text/calendar'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='momentum-'+todayStr()+'.ics';a.click();URL.revokeObjectURL(url);toast('📅 Экспортировано задач: '+tasks.length,'ok');}
 document.getElementById('icsBtn').addEventListener('click',exportICS);
-document.getElementById('copyDataBtn').addEventListener('click',()=>{const data=JSON.stringify(exportData());if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(data).then(()=>{S.lastBackup=Date.now();save();updateMemBar();toast('📋 Данные скопированы','ok');}).catch(()=>toast('❌ Не удалось скопировать','err'));}else toast('❌ Буфер недоступен','err');});
 document.getElementById('importBtn').addEventListener('click',()=>{const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';inp.onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>IMPORT_MAX_BYTES){toast('❌ Файл слишком большой','err');return;}try{const data=JSON.parse(await f.text());if(!data||typeof data!=='object'||Array.isArray(data)||!Array.isArray(data.tasks))throw 0;confirm2('Импортировать данные?','Текущие задачи, привычки и настройки будут заменены данными из файла.',()=>{try{localStorage.setItem('momentum_merged_v1_bak',localStorage.getItem('momentum_merged_v1')||'');_lastBak=Date.now();}catch(_){}S=sanitizeImport(data);storeApiKey(S.apiKey);normFin();normProfile();S.habits.forEach(refreshHabit);save();render();scheduleReminders();toast('✅ Импорт успешен','ok');},'Импортировать');}catch(err){toast('❌ Неверный файл','err');}};inp.click();});
 
 /* ===== NOTIF / SOUND / WAKELOCK / REMINDERS ===== */
@@ -1650,7 +1684,7 @@ function render(){
   else if(curTab==='calendar')renderCalendar(el);
   else if(curTab==='finance')renderFinance(el);
   else if(curTab==='profile')renderProfile(el);
-  if(curTab==='today'){const _pc=el.querySelector('#dayPlanCard');if(_pc)_pc.insertAdjacentHTML('afterend',finTodayHtml());}
+  if(curTab==='today'){const _pc=el.querySelector('#dayPlanCard');if(_pc)_pc.insertAdjacentHTML('afterend',finTodayHtml()+(S.searchQuery||S.tagFilter?'':quickChipsHtml('today')));}
   /* FIX: v11 UX — вкладки сверху для группы «Задачи» */
   if((curTab==='today'||curTab==='smartlists')&&!smartListOpen)el.insertAdjacentHTML('afterbegin',subTabsHtml());
   bindContentEvents();
@@ -1744,7 +1778,7 @@ function renderToday(el){
   const _topTags=_allTags.slice(0,5),_moreTags=Math.max(0,_allTags.length-5);
   const tagChipsHtml=_topTags.length?('<div class="chips" id="tagChips">'+_topTags.map(t=>'<span class="chip" data-tagchip="'+esc(t)+'">#'+esc(t)+'</span>').join('')+(_moreTags?'<span class="chip" data-alltags role="button" tabindex="0"># ещё '+_moreTags+'</span>':'')+'</div>'):'';
   /* Ежедневный обзор: только до первого закрытия (✕). Дальше — вручную: «Ещё → Обзор недели». */
-  const reviewHtml=dailyReviewHtml();
+  const reviewHtml='';/* v16: карточка-приветствие дублировала строку статистики и главную задачу */
   /* Компактная строка статистики; разворот хранится в localStorage 24 часа. */
   const _streak=productiveStreak();
   const statsOpen=statsExpanded();
@@ -1761,7 +1795,6 @@ function renderToday(el){
   el.innerHTML=reviewHtml
     +planCardHtml
     +statStripHtml
-    +'<div class="prog-card"><div class="prog-head"><span>Прогресс дня</span><span>'+dAll+'/'+totAll+' · '+pct+'%</span></div><div class="prog-bg"><div class="prog-fill" style="width:'+pct+'%"></div></div></div>'
     +mainTaskHtml()
     +(S.selectedTasks.length?'<div class="batch-bar"><span class="b-info">Выбрано: '+S.selectedTasks.length+'</span><button class="batch-btn" id="batchDone" aria-label="Выполнить выбранные">✅</button><button class="batch-btn" id="batchStar" aria-label="В избранное">⭐</button><button class="batch-btn" id="batchP1" aria-label="Сделать критичными">🔴</button><button class="batch-btn" id="batchToday" aria-label="Дата сегодня">📅</button><button class="batch-btn" id="batchDel" aria-label="Удалить выбранные">🗑</button><button class="batch-x" id="batchClear" aria-label="Снять выбор">✕</button></div>':'')
     +(estMin>0&&!S.searchQuery?'<div style="font-size:11px;color:var(--t3);margin:0 2px 8px;display:flex;align-items:center;gap:6px;">⏱ Запланировано на сегодня: ~'+esc(fmtDur(estMin))+'</div>':'')
@@ -1876,7 +1909,7 @@ function renderGoals(el,embedded){/* FIX: v11 UX — embedded: цели как �
       return '<div class="goal-card"><button class="goal-del" data-gedit="'+g.id+'" style="right:34px;color:var(--a);" aria-label="Редактировать">✏️</button><button class="goal-del" data-gdel="'+g.id+'" aria-label="Удалить">🗑</button><div class="goal-sphere">'+sphereIcon(sp)+' '+esc(sp)+'</div><div class="goal-text">'+esc(g.text)+'</div>'+metric+'<div class="goal-prog"><div class="proj-bar-bg"><div class="proj-bar-fill" style="width:'+pct+'%;background:var(--a)"></div></div><span style="font-size:10px;color:var(--t3)">'+pct+'%</span>'+btn+'</div>'+addTaskBtn+linkedHtml+'</div>';
     }).join('');
   });
-  if(!S.lifeGoals.length)html+='<div class="empty"><div class="empty-ic">🌱</div><div class="empty-tx">Цель — это привычка с финишем.<br>Например: «Накопить 300 000 ₽»<br>или «Пробежать 100 км за месяц».<br><br>К цели можно привязывать задачи —<br>так прогресс будет двигаться сам.</div></div>';/* FIX: v11 UX — объясняем пользу */
+  if(!S.lifeGoals.length)html+='<div class="empty"><div class="empty-ic">🌱</div><div class="empty-tx">Цель — это привычка с финишем.<br>Например: «Прочитать 12 книг»<br>или «Пробежать 100 км за месяц».<br>Цели на деньги — в «💰 Деньги → Копилки».<br><br>К цели можно привязывать задачи —<br>так прогресс будет двигаться сам.</div></div>';/* FIX: v11 UX — объясняем пользу */
   html+='<button class="dashed-btn" id="addGoalBtn">+ Новая цель</button><div style="height:12px;"></div>';
   el.innerHTML=html;
 }
@@ -1885,16 +1918,13 @@ function getSmartLists(){
   const today=todayStr();const we=new Date(NOW);we.setDate(we.getDate()+7);const weStr=dateStr(we);
   return[
     {id:'starred',name:'Избранное',icon:'⭐',filter:t=>t.starred&&!t.done},
-    {id:'overdue',name:'Просроченные',icon:'🚨',filter:t=>!t.done&&t.date&&t.date<today},
-    {id:'today',name:'На сегодня',icon:'📅',filter:t=>t.date===today&&!t.done},
-    {id:'week',name:'На этой неделе',icon:'🗓',filter:t=>!t.done&&t.date&&t.date>=today&&t.date<=weStr},
     {id:'noproject',name:'Без проекта',icon:'📭',filter:t=>!t.done&&!t.pid},
     {id:'recurring',name:'Повторяющиеся',icon:'🔁',filter:t=>t.repeat&&t.repeat!=='none'},
     {id:'estimated',name:'С оценкой времени',icon:'⏱',filter:t=>!t.done&&t.estimate>0}
   ];
 }
 function renderSmartLists(el){
-  if(smartListOpen){const list=getSmartLists().find(l=>l.id===smartListOpen);if(list){const tasks=S.tasks.filter(list.filter);const _cs=capSlice('sl_'+list.id,tasks);/* FIX: быстрая задача прямо в список (только там, где есть понятный пресет) */const _canAdd=['overdue','today','starred','recurring'].includes(list.id);el.innerHTML=crumbsHtml([{lbl:'☀️ Сегодня',act:'today'},{lbl:'📋 Умные списки',act:'smartlists'},{lbl:list.icon+' '+esc(list.name)}])+'<div class="sec-lbl">'+list.icon+' '+list.name+' <span class="sec-count">'+tasks.length+'</span></div>'+(_canAdd?'<div class="input-row" style="margin:0 0 8px;"><input class="field" id="slQuickIn" placeholder="+ Задача в этот список..." style="flex:1;margin:0;"><button class="save-btn" id="slQuickAdd" style="flex:0 0 auto;margin:0;min-width:48px;">+</button></div>':'')+(tasks.length?_cs.list.map(taskH).join('')+_cs.more:'<div class="empty"><div class="empty-ic">'+list.icon+'</div><div class="empty-tx">Список пуст</div></div>')+'<div style="height:12px;"></div>';return;}}
+  if(smartListOpen){const list=getSmartLists().find(l=>l.id===smartListOpen);if(list){const tasks=S.tasks.filter(list.filter);const _cs=capSlice('sl_'+list.id,tasks);/* FIX: быстрая задача прямо в список (только там, где есть понятный пресет) */const _canAdd=['starred','recurring'].includes(list.id);el.innerHTML=crumbsHtml([{lbl:'☀️ Сегодня',act:'today'},{lbl:'📋 Умные списки',act:'smartlists'},{lbl:list.icon+' '+esc(list.name)}])+'<div class="sec-lbl">'+list.icon+' '+list.name+' <span class="sec-count">'+tasks.length+'</span></div>'+(_canAdd?'<div class="input-row" style="margin:0 0 8px;"><input class="field" id="slQuickIn" placeholder="+ Задача в этот список..." style="flex:1;margin:0;"><button class="save-btn" id="slQuickAdd" style="flex:0 0 auto;margin:0;min-width:48px;">+</button></div>':'')+(tasks.length?_cs.list.map(taskH).join('')+_cs.more:'<div class="empty"><div class="empty-ic">'+list.icon+'</div><div class="empty-tx">Список пуст</div></div>')+'<div style="height:12px;"></div>';return;}}
   el.innerHTML='<button class="back-btn" id="slBackMain">← Назад</button><div class="sec-lbl">📋 Умные списки</div>'+getSmartLists().map(l=>{const cnt=S.tasks.filter(l.filter).length;return '<div class="smart-item" data-sl="'+l.id+'"><span class="smart-ic">'+l.icon+'</span><span class="smart-name">'+l.name+'</span><span class="smart-cnt">'+cnt+'</span></div>';}).join('')+'<div style="height:12px;"></div>';
 }
 
@@ -2284,9 +2314,11 @@ function renderStats(el){/* FIX: v13 аудит — статистика упр�
     +'<div class="sec-lbl">Выполнено за неделю <span class="sec-count">'+weekTotal+'</span></div><div class="heatmap-wrap"><div class="bar-chart">'+bars+'</div></div>'
     +(pomWeekTotal>0?'<div class="sec-lbl">🍅 Pomodoro за неделю <span class="sec-count">'+pomWeekTotal+'</span></div><div class="heatmap-wrap"><div class="bar-chart">'+pomBars+'</div></div>':'')
     +habitsHtml
+    +'<button class="dashed-btn" id="statsWeekBtn" style="min-height:38px;font-size:12px;">📋 Скопировать итоги недели</button>'
     +'<button class="dashed-btn" id="statsCsvBtn" style="min-height:38px;font-size:12px;">📤 Экспорт статистики (CSV)</button>'
     +'<div style="height:12px;"></div>';
   const _ex=el.querySelector('#statsCsvBtn');if(_ex)_ex.addEventListener('click',exportStatsCSV);
+  const _wk=el.querySelector('#statsWeekBtn');if(_wk)_wk.addEventListener('click',()=>{const t=weekReportText();if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>toast('📋 Итоги недели скопированы','ok')).catch(()=>toast('Не удалось скопировать','err'));else toast('Буфер недоступен','err');});
 }
 /* Экспорт сводной статистики в CSV (выполнено по дням, Pomodoro по дням, задачи по тегам). */
 function exportStatsCSV(){try{
@@ -2792,7 +2824,7 @@ function normFin(){
   const f=S.fin;
   if(typeof f.currency!=='string'||!f.currency.trim())f.currency='сум';
   f.currency=f.currency.slice(0,8);
-  ['tx','recurring','debts','savings'].forEach(k=>{if(!Array.isArray(f[k]))f[k]=[];});
+  ['tx','recurring','debts','savings','quick'].forEach(k=>{if(!Array.isArray(f[k]))f[k]=[];});
   if(!f.budgets||typeof f.budgets!=='object'||Array.isArray(f.budgets))f.budgets={};
   if(!Array.isArray(f.expCats)||!f.expCats.length)f.expCats=FIN_EXP_CATS.slice();
   if(!Array.isArray(f.incCats)||!f.incCats.length)f.incCats=FIN_INC_CATS.slice();
@@ -2824,6 +2856,7 @@ function sanFin(f){
     tx:arr(f.tx).slice(0,20000).map(t=>{t=o(t);const r={id:id(t.id),type:t.type==='inc'?'inc':'exp',amount:num(t.amount),cat:s(t.cat,30)||'Другое',note:s(t.note,200),date:ds(t.date)||todayStr(),ts:+t.ts||0};if(t.rec!=null)r.rec=t.rec;return r;}),
     recurring:arr(f.recurring).slice(0,200).map(r=>{r=o(r);return {id:id(r.id),name:s(r.name,80),amount:num(r.amount),day:Math.max(1,Math.min(31,parseInt(r.day)||1)),type:r.type==='inc'?'inc':'exp',cat:s(r.cat,30)||'Другое',lastPaid:/^\d{4}-\d{2}$/.test(r.lastPaid||'')?r.lastPaid:''};}),
     debts:arr(f.debts).slice(0,500).map(d=>{d=o(d);return {id:id(d.id),dir:d.dir==='lent'?'lent':'owe',person:s(d.person,80),amount:num(d.amount),left:num(d.left),due:ds(d.due),note:s(d.note,200),closed:!!d.closed};}),
+    quick:arr(f.quick).slice(0,24).map(q=>{q=o(q);return {id:id(q.id),name:s(q.name,40),amount:num(q.amount),type:q.type==='inc'?'inc':'exp',cat:s(q.cat,30)||'Другое'};}).filter(q=>q.name&&q.amount>0),
     savings:arr(f.savings).slice(0,100).map(x=>{x=o(x);return {id:id(x.id),name:s(x.name,80),target:num(x.target),current:num(x.current)};})};
 }
 /* Миграция со старой опубликованной версии (ключ momentum_v1): если новых данных ещё нет — переносим. */
@@ -2905,6 +2938,7 @@ function renderFinance(el){
   if(budTotal>0){const budSp=Object.keys(S.fin.budgets).reduce((a,c)=>a+(ms.byCat[c]||0),0);const pct=Math.min(100,Math.round(budSp/budTotal*100));h+='<div class="prog-card"><div class="prog-head"><span>Лимиты месяца</span><span>'+esc(fmtShort(budSp))+' / '+esc(fmtShort(budTotal))+'</span></div><div class="prog-bg"><div class="prog-fill" style="width:'+pct+'%;'+(budSp>budTotal?'background:var(--red);':'')+'"></div></div></div>';}
   h+='<div class="input-row" style="margin:0 0 4px;"><input class="field" id="finQuick" placeholder="обед 45000 · +зарплата 8 млн" style="flex:1;margin:0;" enterkeyhint="done" autocomplete="off"><button class="add-fab" id="finAddBtn" aria-label="Добавить операцию">+</button></div>';
   h+='<div class="fin-preview" id="finPreview"></div>';
+  h+=quickChipsHtml('finance');
   h+='<div class="chips" style="margin-top:4px;">'+FIN_VIEWS.map(([id,l])=>'<button class="chip'+(finView===id?' active':'')+'" data-finview="'+id+'">'+l+'</button>').join('')+'</div>';
   if(finView==='ops')h+=finOpsHtml(ms);
   else if(finView==='budgets')h+=finBudgetsHtml(ms);
@@ -2999,7 +3033,7 @@ function openTxForm(id,preset){
     {id:'cat',label:'Категория',type:'select',value:t?t.cat:(p.cat||guessCat('',type)),options:catOptions(type)},
     {id:'note',label:'Комментарий',value:t?t.note:(p.note||''),ph:'Обед с коллегами'},
     {id:'date',label:'Дата',type:'date',value:t?t.date:(p.date||todayStr())}],
-    onSave:v=>{const amount=moneyVal(v.amount);if(!amount){toast('⚠️ Введите сумму','err');return false;}if(t){Object.assign(t,{type:v.type,amount,cat:v.cat,note:v.note,date:v.date||t.date});}else addTx({type:v.type,amount,cat:v.cat,note:v.note,date:v.date},true);toast('✅ Сохранено','ok');},
+    onSave:v=>{const amount=moneyVal(v.amount);if(!amount){toast('⚠️ Введите сумму','err');return false;}if(v.cat==='Другое'&&v.note){const _g=guessCat(v.note,v.type);if(_g!=='Другое')v.cat=_g;}if(t){Object.assign(t,{type:v.type,amount,cat:v.cat,note:v.note,date:v.date||t.date});}else addTx({type:v.type,amount,cat:v.cat,note:v.note,date:v.date},true);toast('✅ Сохранено','ok');},
     onDelete:t?()=>{const idx=S.fin.tx.indexOf(t);S.fin.tx.splice(idx,1);save();render();toastUndo('🗑 Операция удалена',()=>{S.fin.tx.splice(Math.max(0,idx),0,t);save();render();});}:null});
 }
 function openRecForm(id){
@@ -3195,7 +3229,7 @@ function mergeStates(loc,rem){
   const mergeArr=(a,b)=>{const ra=Array.isArray(b)?b:[],la=Array.isArray(a)?a:[];const seen=new Set(la.map(x=>x&&String(x.id)));return la.concat(ra.filter(x=>x&&!seen.has(String(x.id))));};
   ['tasks','habits','notes','projects','lifeGoals','archive','templates'].forEach(k=>{out[k]=mergeArr(loc[k],rem[k]);});
   out.fin=Object.assign({},rem.fin||{},loc.fin||{});
-  ['tx','recurring','debts','savings'].forEach(k=>{out.fin[k]=mergeArr((loc.fin||{})[k],(rem.fin||{})[k]);});
+  ['tx','recurring','debts','savings','quick'].forEach(k=>{out.fin[k]=mergeArr((loc.fin||{})[k],(rem.fin||{})[k]);});
   out.fin.budgets=Object.assign({},(rem.fin||{}).budgets,(loc.fin||{}).budgets);
   out.profile=Object.assign({},rem.profile||{},...Object.entries(loc.profile||{}).filter(([,v])=>v).map(([k,v])=>({[k]:v})));
   ['weekDone','pomLog'].forEach(k=>{out[k]=Object.assign({},rem[k]||{},loc[k]||{});});
@@ -3307,6 +3341,139 @@ document.getElementById('cloudBox').addEventListener('click',async e=>{
 });
 setInterval(()=>{if(cloudReady()&&!document.hidden)cloudSyncNow();},120000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cloudReady())cloudSyncNow();});
+
+/* ================= v16: PIN-КОД · ЧАСТЫЕ РАСХОДЫ ================= */
+/* ---------- PIN-код (4 цифры). Хранится только на этом устройстве, в облако не уходит. ----------
+   Это экран-замок от чужих глаз, а не шифрование: данные в памяти браузера остаются как есть. */
+const PIN_LS='momentum_pin';
+var _pinMode='unlock',_pinBuf='',_pinFirst='',_pinFails=0,_pinBlockUntil=0,_pinDone=null,_hiddenAt=0;
+function pinCfg(){try{return JSON.parse(localStorage.getItem(PIN_LS))||null;}catch(_){return null;}}
+function pinOn(){return !!pinCfg();}
+async function pinHash(pin,salt){
+  const s=salt+':'+pin;
+  if(window.crypto&&crypto.subtle&&window.isSecureContext){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return 'sha256:'+[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+  return 'fnv:'+strHash(s);
+}
+function pinEl(id){return document.getElementById(id);}
+function pinDraw(){const dots=pinEl('pinDots');if(!dots)return;[...dots.children].forEach((d,i)=>d.classList.toggle('on',i<_pinBuf.length));}
+function pinMsg(t,err){const m=pinEl('pinMsg');if(m){m.textContent=t||'';m.classList.toggle('err',!!err);}}
+function pinShake(){const d=pinEl('pinDots');if(!d)return;d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake');if(navigator.vibrate)navigator.vibrate([60,40,60]);}
+/** Показывает экран PIN в нужном режиме: unlock — вход; set — задать новый; verify — подтвердить текущий (для отключения). */
+function pinShow(mode,done){
+  _pinMode=mode;_pinBuf='';_pinFirst='';_pinDone=done||null;
+  const titles={unlock:'Введите PIN-код',set:'Придумайте PIN из 4 цифр',verify:'Введите текущий PIN'};
+  pinEl('pinTitle').textContent=titles[mode]||titles.unlock;pinMsg('');
+  pinEl('pinForgot').textContent=mode==='unlock'?'Забыли?':'Отмена';
+  pinEl('pinForgotBox').style.display='none';pinEl('pinPad').style.display='';
+  pinEl('pinLock').style.display='flex';document.documentElement.classList.add('pin-locked');pinDraw();
+}
+function pinHide(){pinEl('pinLock').style.display='none';document.documentElement.classList.remove('pin-locked');_pinBuf='';}
+async function pinEnter(){
+  const pin=_pinBuf;_pinBuf='';
+  if(_pinMode==='set'){
+    if(!_pinFirst){_pinFirst=pin;pinEl('pinTitle').textContent='Повторите PIN';pinDraw();return;}
+    if(pin!==_pinFirst){_pinFirst='';pinEl('pinTitle').textContent='Придумайте PIN из 4 цифр';pinMsg('PIN не совпал — попробуйте ещё раз',true);pinShake();pinDraw();return;}
+    const salt=Math.random().toString(36).slice(2,10);const prev=pinCfg();
+    try{localStorage.setItem(PIN_LS,JSON.stringify({h:await pinHash(pin,salt),s:salt,after:prev?prev.after:0}));}catch(_){pinMsg('Не удалось сохранить',true);return;}
+    pinHide();toast('🔒 PIN-код включён','ok');if(_pinDone)_pinDone(true);return;
+  }
+  const c=pinCfg();if(!c){pinHide();return;}
+  if(await pinHash(pin,c.s)===c.h){_pinFails=0;pinHide();if(_pinMode==='verify'&&_pinDone)_pinDone(true);return;}
+  _pinFails++;pinShake();pinDraw();
+  if(_pinFails>=5){_pinBlockUntil=Date.now()+30000;_pinFails=0;pinTick();}else pinMsg('Неверный PIN · осталось попыток: '+(5-_pinFails),true);
+}
+function pinTick(){const left=Math.ceil((_pinBlockUntil-Date.now())/1000);if(left>0){pinMsg('Слишком много попыток. Подождите '+left+' с',true);setTimeout(pinTick,500);}else pinMsg('');}
+function pinPress(k){
+  if(pinEl('pinLock').style.display==='none')return;
+  if(Date.now()<_pinBlockUntil)return;
+  if(k==='del'){_pinBuf=_pinBuf.slice(0,-1);pinDraw();return;}
+  if(!/^\d$/.test(k)||_pinBuf.length>=4)return;
+  _pinBuf+=k;pinDraw();if(navigator.vibrate)navigator.vibrate(8);
+  if(_pinBuf.length===4)setTimeout(pinEnter,120);
+}
+pinEl('pinPad').addEventListener('click',e=>{const b=e.target.closest('[data-pk]');if(b)pinPress(b.dataset.pk);});
+pinEl('pinForgot').addEventListener('click',()=>{
+  if(_pinMode!=='unlock'){pinHide();if(_pinDone)_pinDone(false);return;}
+  const box=pinEl('pinForgotBox');pinEl('pinPad').style.display='none';box.style.display='';
+  box.innerHTML=cloudReady()
+    ?'<div class="pin-help">Войдите паролем облака ('+esc(cloudUser.email)+') — PIN будет сброшен.</div><input class="field" id="pinPass" type="password" placeholder="Пароль облака" autocomplete="current-password"><button class="save-btn" id="pinPassOk">Сбросить PIN</button><button class="pin-link" id="pinBack">← Назад</button>'
+    :'<div class="pin-help">PIN хранится только на этом телефоне. Без облака сбросить его можно, только стерев данные приложения на этом устройстве.</div><button class="del-btn" id="pinWipe">Стереть данные на этом устройстве</button><button class="pin-link" id="pinBack">← Назад</button>';
+});
+pinEl('pinForgotBox').addEventListener('click',async e=>{
+  if(e.target.closest('#pinBack')){pinEl('pinForgotBox').style.display='none';pinEl('pinPad').style.display='';return;}
+  if(e.target.closest('#pinPassOk')){const pw=(pinEl('pinPass')||{}).value||'';if(!pw)return;const {error}=await sb.auth.signInWithPassword({email:cloudUser.email,password:pw});if(error){pinMsg('Неверный пароль',true);pinShake();return;}localStorage.removeItem(PIN_LS);pinHide();toast('🔓 PIN сброшен. Задайте новый в настройках','ok');syncPinUI();return;}
+  const w=e.target.closest('#pinWipe');if(w){if(!w.dataset.sure){w.dataset.sure='1';w.textContent='Точно? Все задачи и расходы на этом телефоне удалятся. Нажмите ещё раз';return;}
+    try{['momentum_merged_v1','momentum_merged_v1_bak',PIN_LS,SYNC_META,'momentum_v1'].forEach(k=>localStorage.removeItem(k));indexedDB.deleteDatabase('momentum_db');}catch(_){}location.reload();}
+});
+/* Клавиатура на компьютере: цифры и Backspace, пока экран PIN открыт (перехватываем раньше остальных хоткеев). */
+document.addEventListener('keydown',e=>{if(pinEl('pinLock').style.display==='none')return;if(e.target&&e.target.id==='pinPass')return;e.stopImmediatePropagation();if(/^\d$/.test(e.key))pinPress(e.key);else if(e.key==='Backspace')pinPress('del');e.preventDefault();},true);
+/* Автоблокировка при возврате в приложение. */
+document.addEventListener('visibilitychange',()=>{if(document.hidden){_hiddenAt=Date.now();return;}const c=pinCfg();if(!c||pinEl('pinLock').style.display!=='none')return;if(_hiddenAt&&Date.now()-_hiddenAt>=(+c.after||0)*60000)pinShow('unlock');});
+function syncPinUI(){const t=document.getElementById('togglePin');if(t)t.classList.toggle('on',pinOn());const r=document.getElementById('pinAfterRow');if(r)r.style.display=pinOn()?'':'none';const s=document.getElementById('pinAfterSel');const c=pinCfg();if(s&&c)s.value=String(+c.after||0);}
+document.getElementById('togglePin').addEventListener('click',()=>{
+  if(!pinOn()){closeSheet('settingsOverlay');pinShow('set',ok=>{syncPinUI();});}
+  else{closeSheet('settingsOverlay');pinShow('verify',ok=>{if(ok){localStorage.removeItem(PIN_LS);toast('🔓 PIN-код выключен','ok');}syncPinUI();});}
+});
+document.getElementById('pinAfterSel').addEventListener('change',function(){const c=pinCfg();if(!c)return;c.after=+this.value||0;localStorage.setItem(PIN_LS,JSON.stringify(c));});
+document.getElementById('pinChange').addEventListener('click',()=>{closeSheet('settingsOverlay');pinShow('verify',ok=>{if(ok)pinShow('set',()=>syncPinUI());});});
+/* Экран блокировки при запуске был показан ещё до отрисовки (см. начало скрипта) — здесь только синхронизируем режим. */
+if(pinOn())pinShow('unlock');
+/* ---------- ⚡ Частые расходы: кнопки «в один тап» ---------- */
+var finQuickEdit=false;
+function normQuick(){if(!Array.isArray(S.fin.quick))S.fin.quick=[];S.fin.quick=S.fin.quick.filter(q=>q&&q.name&&+q.amount>0).slice(0,24);}
+normQuick();
+/** Подсказки из истории: что вы записываете чаще всего (за 90 дней), но ещё не закрепили. */
+function quickSuggest(limit){
+  const since=new Date();since.setDate(since.getDate()-90);const ss=dateStr(since);const cnt={};
+  S.fin.tx.forEach(t=>{if(t.date<ss||t.rec)return;const name=(t.note||t.cat).trim();if(!name)return;const k=t.type+'|'+name.toLowerCase()+'|'+t.amount+'|'+t.cat;(cnt[k]=cnt[k]||{n:0,t:{type:t.type,name,amount:+t.amount,cat:t.cat}}).n++;});
+  const pinned=new Set(S.fin.quick.map(q=>q.type+'|'+q.name.toLowerCase()+'|'+q.amount+'|'+q.cat));
+  return Object.entries(cnt).filter(([k,v])=>v.n>=2&&!pinned.has(k)).sort((a,b)=>b[1].n-a[1].n).slice(0,limit).map(([,v])=>v.t);
+}
+function quickLabel(q){return finIc(q.cat)+' '+esc(q.name.length>16?q.name.slice(0,15)+'…':q.name)+' · '+esc(fmtShort(q.amount));}
+function quickChipsHtml(where){
+  const pinned=S.fin.quick;
+  if(where==='today'){if(!pinned.length)return '';return '<div class="chips qrow">'+pinned.slice(0,8).map(q=>'<button class="chip qexp'+(q.type==='inc'?' inc':'')+'" data-qexp="'+q.id+'">'+quickLabel(q)+'</button>').join('')+'</div>';}
+  const sug=quickSuggest(Math.max(0,6-pinned.length));
+  let h='<div class="sec-lbl" style="margin-top:6px;">⚡ Частые — нажмите, чтобы записать'+(pinned.length?'<button class="clear-done" data-qedit>'+(finQuickEdit?'✓ Готово':'✏️ Изменить')+'</button>':'')+'</div><div class="chips qrow" style="flex-wrap:wrap;">';
+  h+=pinned.map(q=>'<button class="chip qexp'+(q.type==='inc'?' inc':'')+(finQuickEdit?' editing':'')+'" data-qexp="'+q.id+'">'+(finQuickEdit?'✏️ ':'')+quickLabel(q)+'</button>').join('');
+  h+=sug.map((q,i)=>'<button class="chip qsug" data-qsug="'+i+'" title="Часто записываете — нажмите, чтобы закрепить">📌 '+quickLabel(q)+'</button>').join('');
+  h+='<button class="chip qnew" data-qnew>＋ Добавить</button></div>';
+  if(!pinned.length&&!sug.length)h+='<div class="mx-hint" style="text-align:left;margin-top:0;">Закрепите то, что покупаете постоянно: обед, такси, кофе. Потом — один тап.</div>';
+  return h;
+}
+function openQuickForm(id,preset){
+  const q=id?S.fin.quick.find(x=>x.id===id):null;const p=preset||{};const type=q?q.type:(p.type||'exp');
+  openFinForm({title:q?'Частый расход':'Новый частый расход',fields:[
+    {id:'name',label:'Название кнопки',value:q?q.name:(p.name||''),ph:'Обед, такси, кофе…'},
+    {id:'amount',label:'Сумма, '+S.fin.currency,value:q?q.amount:(p.amount||''),ph:'45000'},
+    {id:'type',label:'Тип',type:'select',value:type,options:[['exp','💸 Расход'],['inc','💰 Доход']],onChange:v=>refillCatSelect(v,'')},
+    {id:'cat',label:'Категория',type:'select',value:q?q.cat:(p.cat||guessCat(p.name||'',type)),options:catOptions(type)}],
+    onSave:v=>{const amount=moneyVal(v.amount);if(!v.name){toast('⚠️ Введите название','err');return false;}if(!amount){toast('⚠️ Введите сумму','err');return false;}const _t=v.type==='inc'?'inc':'exp',_g=guessCat(v.name,_t);const o={name:v.name.slice(0,40),amount,type:_t,cat:(v.cat==='Другое'&&_g!=='Другое')?_g:v.cat};if(q)Object.assign(q,o);else S.fin.quick.push({id:uid(),...o});toast('⚡ Кнопка сохранена','ok');},
+    onDelete:q?()=>deleteFinItem('quick',q.id,'🗑 Кнопка удалена'):null});
+}
+function quickTap(id){const q=S.fin.quick.find(x=>x.id===id);if(!q)return;if(!guardSave())return;if(navigator.vibrate)navigator.vibrate(15);addTx({type:q.type,amount:q.amount,cat:q.cat,note:q.name});render();}
+/* Делегирование: тапы по частым на «Деньгах» и на «Сегодня» (раньше обработчика карточки финансов). */
+document.getElementById('content').addEventListener('click',e=>{
+  if(curTab!=='finance'&&curTab!=='today')return;let n;
+  if((n=e.target.closest('[data-qexp]'))){e.stopImmediatePropagation();const id=+n.dataset.qexp;if(curTab==='finance'&&finQuickEdit)openQuickForm(id);else quickTap(id);return;}
+  if(curTab!=='finance')return;
+  if((n=e.target.closest('[data-qsug]'))){e.stopImmediatePropagation();const s=quickSuggest(6)[+n.dataset.qsug];if(s){S.fin.quick.push({id:uid(),...s});save();render();toast('📌 Закреплено: '+s.name,'ok');}return;}
+  if(e.target.closest('[data-qnew]')){e.stopImmediatePropagation();openQuickForm();return;}
+  if(e.target.closest('[data-qedit]')){e.stopImmediatePropagation();finQuickEdit=!finQuickEdit;render();return;}
+},true);
+/* ---------- Отчёт недели (перенесён из отдельного экрана в «Статистику»), теперь и с деньгами ---------- */
+function weekReportText(){
+  const wa=new Date(NOW);wa.setDate(wa.getDate()-7);const was=dateStr(wa);
+  const done=S.tasks.filter(t=>t.done&&t.doneAt&&t.doneAt>wa.getTime());
+  const byTag={};done.forEach(t=>{const tag=t.tag||'без тега';byTag[tag]=(byTag[tag]||0)+1;});
+  const tx=S.fin.tx.filter(t=>t.date>=was);const exp=tx.filter(t=>t.type!=='inc').reduce((a,t)=>a+(+t.amount),0),inc=tx.filter(t=>t.type==='inc').reduce((a,t)=>a+(+t.amount),0);
+  const byCat={};tx.filter(t=>t.type!=='inc').forEach(t=>{byCat[t.cat]=(byCat[t.cat]||0)+(+t.amount);});
+  let s='📓 Итоги недели\n\n✅ Выполнено задач: '+done.length+'\n🍅 Фокус-сессий за неделю: '+Object.entries(S.pomLog||{}).filter(([d])=>d>=was).reduce((a,[,v])=>a+v,0)+'\n💸 Расходы: '+fmtMoney(exp)+(inc?'\n💰 Доходы: '+fmtMoney(inc):'');
+  const cats=Object.entries(byCat).sort((a,b)=>b[1]-a[1]).slice(0,5);if(cats.length)s+='\n\nНа что ушли деньги:\n'+cats.map(([c,v])=>'• '+c+': '+fmtMoney(v)).join('\n');
+  if(Object.keys(byTag).length)s+='\n\nЗадачи по тегам:\n'+Object.entries(byTag).map(([k,v])=>'• '+k+': '+v).join('\n');
+  if(done.length)s+='\n\nСделано:\n'+done.slice(0,20).map(t=>'• '+t.text).join('\n');
+  return s;
+}
 
 /* ===== NAVIGATION ===== */
 document.querySelectorAll('.nav-btn[data-nav]').forEach(b=>b.addEventListener('click',function(){const nav=this.dataset.nav;if(nav==='more'){openSheet('moreOverlay');return;}curTab=nav;smartListOpen=null;setActiveNav(nav);render();}));
@@ -3466,7 +3633,7 @@ function backupNudge(){try{
   const td=todayStr();
   if(S._backupNudge===td)return;
   S._backupNudge=td;save();
-  setTimeout(()=>toast('💾 Давно не было резервной копии — Настройки → 📤 Экспорт','ok'),2500);
+  setTimeout(()=>{if(!cloudReady())toast('💾 Давно не было резервной копии — войдите в ☁️ облако или сделайте 📤 Экспорт','ok');},4000);
 }catch(e){console.warn('backupNudge:',e);}}
 backupNudge();
 /* Авто-резервная копия: раз в неделю при открытии скачиваем .json (только если опция включена). */
