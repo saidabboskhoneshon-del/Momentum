@@ -25,8 +25,8 @@ Deno.serve(async (req) => {
   if (!key) return json({ error: "На сервере не задан ключ Claude (ANTHROPIC_API_KEY)" }, 500);
   let body: any;
   try { body = await req.json(); } catch { return json({ error: "bad json" }, 400); }
-  const model = typeof body.model === "string" && /^[\w.:-]{1,80}$/.test(body.model)
-    ? body.model : (Deno.env.get("AI_MODEL") || "claude-sonnet-5-5");
+  // Модель выбирает сервер (а не браузер), чтобы расходы были предсказуемыми: по умолчанию дешёвая Haiku.
+  const model = Deno.env.get("AI_MODEL") || "claude-haiku-5-5";
   const payload: Record<string, unknown> = {
     model,
     max_tokens: Math.min(2500, Math.max(50, Number(body.max_tokens) || 1000)),

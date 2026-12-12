@@ -834,7 +834,7 @@ html.pin-locked body{overflow:hidden;}
   <div class="setting-desc" style="margin:-6px 0 10px;color:var(--t3);font-size:10px;line-height:1.4;">🔐 По умолчанию ключ живёт в sessionStorage и стирается при закрытии браузера. ⚠️ Используйте личный ключ только на своём устройстве; не публикуйте файл с введённым ключом.</div>
   <div class="setting-row"><div><div class="setting-name">Запомнить ключ</div><div class="setting-desc">Хранить ключ на устройстве между сессиями (отдельно от данных). Выкл — ключ стирается при закрытии браузера</div></div><button class="toggle" id="toggleKeyPersist" aria-label="Запомнить API-ключ"></button></div>
   <div class="setting-row"><div><div class="setting-name">Модель AI</div><div class="setting-desc">ID модели Anthropic для онлайн-ответов</div></div></div>
-  <input class="field" id="aiModelField" type="text" placeholder="claude-sonnet-5-5" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+  <input class="field" id="aiModelField" type="text" placeholder="claude-haiku-5-5" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
   <div class="setting-desc" id="aiHttpHint" style="margin:-6px 0 10px;color:var(--t3);font-size:10px;line-height:1.4;">🌐 Онлайн-AI работает только при открытии приложения по <b>http(s)</b> (например, с хостинга). По <b>file://</b> (двойной клик по файлу) запросы к API блокируются браузером — используется локальный режим.</div>
   </details>
   <div class="setting-row"><div><div class="setting-name">Цвета тегов</div></div></div>
@@ -975,7 +975,7 @@ if(S.onboarded==null)S.onboarded=false;
 if(S.autoRollover==null)S.autoRollover=false;
 if(S.autoBackup==null)S.autoBackup=false;
 /* ID модели AI настраивается в Настройках; по умолчанию — текущая. Разрешаем только безопасный набор символов. */
-if(typeof S.aiModel!=='string'||!/^[\w.:-]{1,80}$/.test(S.aiModel))S.aiModel='claude-sonnet-5-5';
+if(typeof S.aiModel!=='string'||!/^[\w.:-]{1,80}$/.test(S.aiModel))S.aiModel='claude-haiku-5-5';
 /* Версия схемы данных: точка для будущих миграций при обновлении приложения. */
 const SCHEMA=5;
 if(typeof S.schema!=='number'||S.schema<1)S.schema=SCHEMA;
@@ -1308,7 +1308,7 @@ function syncPomoSettings(){document.getElementById('pomDurSelect').value=S.pomD
 /** Данные: автоархив, перенос просроченных, автобэкап. */
 function syncDataSettings(){document.getElementById('archiveDaysSelect').value=S.archiveDays;var _ar=document.getElementById('toggleAutoRollover');if(_ar)_ar.classList.toggle('on',S.autoRollover);var _ab=document.getElementById('toggleAutoBackup');if(_ab)_ab.classList.toggle('on',S.autoBackup);}
 /** AI: ключ, режим хранения ключа, модель, подсказка про file://. */
-function syncAiSettings(){document.getElementById('apiKeyField').value=S.apiKey||'';var _kp=document.getElementById('toggleKeyPersist');if(_kp)_kp.classList.toggle('on',!!S.apiKeyPersist);var _am=document.getElementById('aiModelField');if(_am)_am.value=S.aiModel||'claude-sonnet-5-5';var _ah=document.getElementById('aiHttpHint');if(_ah&&location.protocol==='file:')_ah.style.color='var(--yel)';}
+function syncAiSettings(){document.getElementById('apiKeyField').value=S.apiKey||'';var _kp=document.getElementById('toggleKeyPersist');if(_kp)_kp.classList.toggle('on',!!S.apiKeyPersist);var _am=document.getElementById('aiModelField');if(_am)_am.value=S.aiModel||'claude-haiku-5-5';var _ah=document.getElementById('aiHttpHint');if(_ah&&location.protocol==='file:')_ah.style.color='var(--yel)';}
 /** Синхронизирует ВСЕ контролы экрана настроек с состоянием S (разбито по группам). */
 function syncSettings(){syncAppearanceSettings();syncNotifSettings();syncPomoSettings();syncDataSettings();syncAiSettings();}
 document.getElementById('settingsBtn').addEventListener('click',()=>{syncSettings();syncPinUI();updateMemBar();renderTagColors();openSheet('settingsOverlay');});
@@ -1342,7 +1342,7 @@ document.getElementById('toggleKeyPersist').addEventListener('click',function(){
     S.apiKeyPersist=false;btn.classList.remove('on');storeApiKey(S.apiKey);save();toast('🔐 Ключ удалится при закрытии браузера','ok');
   }
 });
-document.getElementById('aiModelField').addEventListener('input',function(){const v=this.value.trim();S.aiModel=/^[\w.:-]{1,80}$/.test(v)?v:'claude-sonnet-5-5';save();});
+document.getElementById('aiModelField').addEventListener('input',function(){const v=this.value.trim();S.aiModel=/^[\w.:-]{1,80}$/.test(v)?v:'claude-haiku-5-5';save();});
 document.getElementById('plWorkToday').addEventListener('click',function(){this.classList.toggle('on');document.getElementById('plWorkRows').style.display=this.classList.contains('on')?'':'none';});
 document.getElementById('plSaveBtn').addEventListener('click',function(){const p=S.planner,g=id=>document.getElementById(id),tm=(v,f)=>(/^\d{2}:\d{2}$/.test(v)?v:f);p.workToday=g('plWorkToday').classList.contains('on');p.wake=tm(g('plWake').value,p.wake);p.sleep=tm(g('plSleep').value,p.sleep);p.workStart=tm(g('plWorkStart').value,p.workStart);p.workEnd=tm(g('plWorkEnd').value,p.workEnd);p.commute=Math.max(0,Math.min(180,parseInt(g('plCommute').value)||0));p.lunch=tm(g('plLunch').value,p.lunch);p.lunchLen=Math.max(0,Math.min(180,parseInt(g('plLunchLen').value)||0));p.energy=g('plEnergy').value;p.setup=true;save();closeSheet('plannerOverlay');if(curTab!=='planner'){curTab='planner';smartListOpen=null;}setActiveNav('more');render();generatePlan(true);});
 document.getElementById('saveSettingsBtn').addEventListener('click',()=>{save();closeSheet('settingsOverlay');toast('✓ Настройки сохранены','ok');render();});
@@ -1400,7 +1400,7 @@ function sanitizeImport(data){
   c.systemTheme=!!data.systemTheme;c.fontScale=inSet(data.fontScale,['small','normal','large'],'normal');c.onboarded=!!data.onboarded;c.reviewDismissed=!!data.reviewDismissed;c.aiCollapsed=!!data.aiCollapsed;c._backupNudge=(typeof data._backupNudge==='string')?data._backupNudge:'';
   c.apiKey=(typeof data.apiKey==='string'&&data.apiKey.startsWith('sk-ant'))?data.apiKey.slice(0,200):(S.apiKey||'');
   c.apiKeyPersist=(data.apiKeyPersist!=null)?!!data.apiKeyPersist:!!S.apiKeyPersist;
-  c.aiModel=(typeof data.aiModel==='string'&&/^[\w.:-]{1,80}$/.test(data.aiModel))?data.aiModel:(S.aiModel||'claude-sonnet-5-5');
+  c.aiModel=(typeof data.aiModel==='string'&&/^[\w.:-]{1,80}$/.test(data.aiModel))?data.aiModel:(S.aiModel||'claude-haiku-5-5');
   c.archiveDays=num(data.archiveDays,7,0,365);c.accent=inSet(data.accent,['purple','green','blue','orange','pink'],'purple');
   c.amoled=!!data.amoled;c.compact=!!data.compact;c.autoTheme=!!data.autoTheme;c.autoRollover=!!data.autoRollover;c.autoBackup=!!data.autoBackup;c.habitView=inSet(data.habitView,['week','month'],'week');
   c.calMonth=Number.isInteger(data.calMonth)?Math.min(11,Math.max(0,data.calMonth)):NOW.getMonth();
@@ -1463,7 +1463,7 @@ function checkReminders(){if(!S.notif)return;const now=Date.now();S.tasks.forEac
 function scheduleReminders(){Object.values(notifTimers).forEach(t=>clearTimeout(t));notifTimers={};if(!S.notif)return;const now=Date.now();S.tasks.forEach(t=>{if(t.done||!t.date||!t.remind)return;const tt=new Date(t.date+'T'+(t.time||'09:00')+':00').getTime()-t.remind*60000;if(isNaN(tt))return;const k=reminderKey(t);if(S._fired[k])return;if(tt>now&&tt-now<86400000*2)notifTimers[t.id]=setTimeout(()=>fireReminder(t),tt-now);});checkReminders();scheduleBackgroundReminders();cloudRemindersSoon();}
 
 /* ===== AI ===== */
-const AI_MODEL='claude-sonnet-5-5';
+const AI_MODEL='claude-haiku-5-5';
 const AI_TIMEOUT=45000;/* FIX: было 30000 — даём AI-плану больше времени */
 function hasApiKey(){return (typeof cloudReady==='function'&&cloudReady())||!!(S.apiKey&&S.apiKey.startsWith('sk-ant'));}
 /** Единая точка вызова Anthropic API.
@@ -2868,7 +2868,7 @@ function sanFin(f){
   setTimeout(()=>{try{toast('↩️ Перенёс данные из прошлой версии: задач '+S.tasks.length,'ok');}catch(_){}},900);
 }catch(e){console.warn('migrateLegacy',e);}})();
 normFin();normProfile();
-if(S.aiModel==='claude-sonnet-4-6')S.aiModel='claude-sonnet-5-5';
+if(S.aiModel==='claude-sonnet-4-6'||S.aiModel==='claude-sonnet-5-5')S.aiModel='claude-haiku-5-5';/* дешёвая модель по умолчанию */
 function fmtMoney(n,sign){n=Math.round(+n||0);const s=Math.abs(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ');return (sign&&n>0?'+':'')+(n<0?'−':'')+s+' '+S.fin.currency;}
 function fmtShort(n){n=Math.abs(Math.round(+n||0));if(n>=1e6)return (Math.round(n/1e5)/10)+' млн';if(n>=1e4)return Math.round(n/1e3)+' тыс';return String(n);}
 function finYM(off){const d=new Date(NOW.getFullYear(),NOW.getMonth()+(off||0),1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
