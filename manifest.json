@@ -1,27 +1,23 @@
 {
+  "id": "./",
   "name": "Momentum",
   "short_name": "Momentum",
   "description": "Задачи, привычки, деньги и AI-помощник",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0a0a10",
-  "theme_color": "#7c6ef7",
+  "background_color": "#f7f3ea",
+  "theme_color": "#f7f3ea",
   "lang": "ru",
-  "categories": ["productivity", "lifestyle"],
+  "categories": ["productivity", "finance", "lifestyle"],
   "icons": [
-    {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Записать расход", "short_name": "Расход", "url": "./?a=expense", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Новая задача", "short_name": "Задача", "url": "./?a=task", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
   ]
 }
