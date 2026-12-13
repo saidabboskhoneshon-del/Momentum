@@ -1,0 +1,44 @@
+# Momentum: изменения сначала попадают в ветку dev.
+# Если автотесты прошли — они автоматически переносятся в main и публикуются на сайт.
+# Если тесты упали — сайт не меняется, а в GitHub видно, какая проверка сломалась.
+name: Тесты и публикация
+on:
+  push:
+    branches: [dev, main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Установить Playwright
+        run: |
+          pip install playwright==1.48.0
+          python -m playwright install --with-deps chromium
+      - name: Проверка синтаксиса
+        run: |
+          python - <<'PY'
+          import re,subprocess,sys
+          s=open('index.html',encoding='utf-8').read()
+          js=re.search(r'<script>(.*)</script>',s,re.S).group(1)
+          open('/tmp/app.js','w',encoding='utf-8').write(js)
+          sys.exit(subprocess.call(['node','--check','/tmp/app.js'])|subprocess.call(['node','--check','sw.js']))
+          PY
+      - name: Смоук-тесты в браузере
+        run: |
+          python -m http.server 8765 >/dev/null 2>&1 &
+          sleep 2
+          python tests/smoke.py http://localhost:8765/index.html
+      - name: Опубликовать (dev → main)
+        if: github.ref == 'refs/heads/dev'
+        run: |
+          git config user.name "momentum-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git push origin HEAD:main

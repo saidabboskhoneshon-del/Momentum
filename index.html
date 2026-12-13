@@ -1575,7 +1575,7 @@ function sanitizeImport(data){
   c.apiKey=(typeof data.apiKey==='string'&&data.apiKey.startsWith('sk-ant'))?data.apiKey.slice(0,200):(S.apiKey||'');
   c.apiKeyPersist=(data.apiKeyPersist!=null)?!!data.apiKeyPersist:!!S.apiKeyPersist;
   c.aiModel=(typeof data.aiModel==='string'&&/^[\w.:-]{1,80}$/.test(data.aiModel))?data.aiModel:(S.aiModel||'claude-haiku-5-5');
-  c.archiveDays=num(data.archiveDays,7,0,365);c.accent=inSet(data.accent,['sun','purple','green','blue','orange','pink'],'sun');c.design2=true;
+  c.archiveDays=num(data.archiveDays,7,0,365);c.accent=inSet(data.accent,['sun','purple','green','blue','orange','pink'],'sun');c.design2=!!data.design2;/* FIX: данные из старых версий тоже получают новый дизайн */
   c.amoled=!!data.amoled;c.compact=!!data.compact;c.autoTheme=!!data.autoTheme;c.autoRollover=!!data.autoRollover;c.autoBackup=!!data.autoBackup;c.habitView=inSet(data.habitView,['week','month'],'week');
   c.calMonth=Number.isInteger(data.calMonth)?Math.min(11,Math.max(0,data.calMonth)):NOW.getMonth();
   c.calYear=Number.isInteger(data.calYear)?data.calYear:NOW.getFullYear();c.calSelDate=null;c.selectedTasks=[];c._fired={};c.lastBackup=typeof data.lastBackup==='number'?data.lastBackup:0;c.focusTaskId=(typeof data.focusTaskId==='number')?data.focusTaskId:null;
