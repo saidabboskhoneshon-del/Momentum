@@ -33,11 +33,17 @@ Deno.serve(async (req) => {
     messages: Array.isArray(body.messages) ? body.messages.slice(-24) : [],
   };
   if (typeof body.system === "string") payload.system = body.system.slice(0, 60000);
-  const r = await fetch("https://api.anthropic.com/v1/messages", {
+  // Запасной режим: при перегрузке/временной ошибке Claude пробуем ещё раз через секунду.
+  const call = () => fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
     body: JSON.stringify(payload),
   });
+  let r = await call();
+  if ([429, 500, 502, 503, 529].includes(r.status)) {
+    await new Promise((res) => setTimeout(res, 1200));
+    r = await call();
+  }
   const d: any = await r.json().catch(() => null);
   if (!r.ok || !d || d.error) return json({ error: d?.error?.message || ("Claude API: HTTP " + r.status) }, 502);
   const text = (d.content || []).map((b: any) => (b.type === "text" ? b.text : "")).join("");

@@ -746,6 +746,7 @@ body.tab-today #app::after{content:'';position:absolute;left:0;right:0;bottom:0;
 .set-line+.set-line{border-top:1px solid var(--b);}
 .set-line .lrow-t b{font-size:14.5px;}
 .sec-time{width:84px!important;margin:0!important;padding:7px 8px!important;font-size:13px!important;flex-shrink:0;}
+.ai-note{margin-top:8px;font-size:11px;color:var(--t3);border-top:1px dashed var(--b2);padding-top:6px;}
 </style>
 </head>
 <body>
@@ -1022,7 +1023,7 @@ body.tab-today #app::after{content:'';position:absolute;left:0;right:0;bottom:0;
   <div style="height:6px;"></div>
   <button class="save-btn" id="saveSettingsBtn" style="margin-bottom:10px;">✓ Готово</button>
   <button class="del-btn" id="clearDataBtn">🗑 Сбросить все данные</button>
-  <div style="text-align:center;font-size:10px;color:var(--t4);margin-top:14px;">Momentum · v19</div>
+  <div style="text-align:center;font-size:10px;color:var(--t4);margin-top:14px;">Momentum · v20</div>
 </div></div>
 <div class="overlay" id="onboardOverlay"><div class="sheet">
   <div class="sheet-handle"></div><div class="sheet-title">👋 Добро пожаловать в Momentum</div>
@@ -1675,7 +1676,7 @@ async function callAI(q){
   if(hasApiKey()){
     try{
       return aiMD(await anthropicFetch({max_tokens:1000,system:'Ты AI-ассистент продуктивности Momentum. Кратко, по делу, на русском. Данные:\n'+ctx,messages:[{role:'user',content:q}]}));
-    }catch(e){toast('⚠️ AI недоступен: '+(e.name==='AbortError'?'превышено время ожидания':(e.message||'ошибка сети'))+'. Локальный режим.'+(location.protocol==='file:'?' Для онлайн-AI откройте приложение по http/https.':''),'err');}
+    }catch(e){console.warn('AI',e);return localAI2(q)+'<div class="ai-note">Claude сейчас недоступен'+(/ключ|ANTHROPIC/i.test(e.message||'')?' (на сервере нет ключа)':'')+' — ответ в простом режиме.</div>';}
   }
   return localAI(q);
 }
@@ -3284,20 +3285,25 @@ function renderProfile(el){
   root.addEventListener('click',e=>{if(curTab!=='profile')return;if(e.target.closest('#profBack')){curTab='today';setActiveNav('today');render();return;}const nb=e.target.closest('#profNudge');if(nb){S.fin.eveningNudge=!S.fin.eveningNudge;nb.classList.toggle('on',S.fin.eveningNudge);save();cloudRemindersSoon();return;}if(e.target.closest('#profChatClear')){S.aiChat=[];_aiAnsHtml='';save();render();toast('🧹 История очищена','ok');}});
 })();
 /* ---------- AI: контекст «финансы + время + обо мне» ---------- */
-function aiContext(){
-  const td=todayStr(),p=S.profile,L=[];
+/** Тема вопроса: отправляем AI только нужное — дешевле и точнее (идея «сжатия контекста»). */
+function aiTopic(q){q=String(q||'').toLowerCase();const fin=/деньг|расход|трат|бюджет|доход|зарплат|эконом|копи|долг|плат[её]ж|финанс|кредит|покуп|оплат/.test(q),tim=/задач|план|сегодня|завтра|врем|успе|приоритет|встреч|привыч|фокус|недел|утр|вечер|расписан/.test(q);return fin&&!tim?'fin':(tim&&!fin?'time':'all');}
+function aiContext(mode){
+  mode=mode||'all';const td=todayStr(),p=S.profile,L=[];
   const now=new Date();L.push('Сейчас: '+td+' ('+['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'][now.getDay()]+'), '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+'.');
   const prof=PROFILE_FIELDS.filter(([k])=>p[k]&&p[k].trim()).map(([k,l])=>'- '+l+': '+p[k].trim().slice(0,800));
-  if(prof.length)L.push('О пользователе:\n'+prof.join('\n'));
+  if(prof.length)L.push('О пользователе:\n'+prof.map(x=>x.slice(0,mode==='all'?800:400)).join('\n'));
   const pend=S.tasks.filter(t=>!t.done);const od=pend.filter(t=>t.date&&t.date<td);const tdT=pend.filter(t=>!t.date||t.date<=td);
+  if(mode==='fin')L.push('Задачи: активных '+pend.length+', просрочено '+od.length+'.');else{
   L.push('Задачи: активных '+pend.length+', просрочено '+od.length+'. На сегодня/без даты (топ):\n'+tdT.slice().sort((a,b)=>rankTask(b)-rankTask(a)).slice(0,15).map(t=>'- [id:'+t.id+'] '+t.text+' ('+t.priority+(t.date?', '+t.date:'')+(t.time?' '+t.time:'')+(t.estimate?', ~'+t.estimate+' мин':'')+')').join('\n'));
   const fut=pend.filter(t=>t.date&&t.date>td).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,8);
   if(fut.length)L.push('Ближайшие задачи:\n'+fut.map(t=>'- '+t.text+' ('+t.date+(t.time?' '+t.time:'')+')').join('\n'));
   const dow=(now.getDay()+6)%7;const hb=S.habits.filter(h=>!h.paused);
   if(hb.length)L.push('Привычки: '+hb.map(h=>h.name+' (серия '+h.streak+', сегодня '+((h.targetDays||[]).includes(dow)?(habitDone(h,now)?'✓':'не отмечено'):'не по плану')+')').join('; ')+'.');
   const pl=S.planner;if(pl&&pl.setup)L.push('Режим: подъём '+pl.wake+', отбой '+pl.sleep+(pl.workToday?', работа '+pl.workStart+'–'+pl.workEnd+', дорога '+pl.commute+' мин':', сегодня выходной')+'.');
+  }
   const ym=finYM(0),ms=finMonthSum(ym),prev=finMonthSum(finYM(-1));
   const cur=S.fin.currency;
+  if(mode==='time')L.push('Финансы за месяц ('+cur+'): доходы '+ms.inc+', расходы '+ms.exp+'.'+(S.fin.recurring.some(r=>['overdue','today'].includes(recStatus(r)))?' Сегодня есть платёж.':''));else{
   L.push('Финансы (валюта: '+cur+'). Текущий месяц '+ym+': доходы '+ms.inc+', расходы '+ms.exp+', баланс '+ms.bal+'. Прошлый месяц: доходы '+prev.inc+', расходы '+prev.exp+'.');
   const cats=Object.entries(ms.byCat).sort((a,b)=>b[1]-a[1]);
   if(cats.length)L.push('Расходы по категориям: '+cats.map(([c,v])=>c+' '+v+(S.fin.budgets[c]?' (лимит '+S.fin.budgets[c]+')':'')).join(', ')+'.');
@@ -3307,7 +3313,8 @@ function aiContext(){
   if(S.fin.recurring.length)L.push('Регулярные платежи: '+S.fin.recurring.map(r=>r.name+' '+r.amount+' ('+recNext(r)+', '+recStatus(r)+')').join('; ')+'.');
   const debts=S.fin.debts.filter(d=>!d.closed);if(debts.length)L.push('Долги: '+debts.map(d=>(d.dir==='owe'?'я должен ':'мне должен ')+d.person+' '+d.left+(d.due?' до '+d.due:'')).join('; ')+'.');
   if(S.fin.savings.length)L.push('Копилки: '+S.fin.savings.map(s=>s.name+' '+(s.current||0)+'/'+(s.target||'?')).join('; ')+'.');
-  if(S.lifeGoals.length)L.push('Цели: '+S.lifeGoals.slice(0,10).map(g=>g.text+(g.target?' ('+(g.current||0)+'/'+g.target+' '+(g.unit||'')+')':'')+(g.done?' ✓':'')).join('; ')+'.');
+  }
+  if(mode==='all'&&S.lifeGoals.length)L.push('Цели: '+S.lifeGoals.slice(0,10).map(g=>g.text+(g.target?' ('+(g.current||0)+'/'+g.target+' '+(g.unit||'')+')':'')+(g.done?' ✓':'')).join('; ')+'.');
   return L.join('\n\n').slice(0,24000);
 }
 const AI_SYSTEM='Ты — личный помощник пользователя приложения Momentum: финансовый советник и тайм-менеджер. Отвечай на русском, кратко и конкретно, с цифрами из данных пользователя; без воды и общих фраз. Если данных мало — скажи, что стоит записывать. Советы по деньгам — практичные (лимиты, на чём сэкономить, сколько откладывать), без инвестиционных рекомендаций по конкретным бумагам. По времени — опирайся на задачи, приоритеты, режим и энергию. Используй **жирный** для главного, списки «- ». Если пользователь сообщает о себе важный долговременный факт или просит запомнить — добавь в самом конце отдельную строку вида «ЗАПОМНИТЬ: <факт одной фразой>» (можно несколько таких строк).';
@@ -3319,13 +3326,13 @@ callAI=async function(q){
   if(qm&&!hasApiKey()){const ok=rememberFact(qm[1]);save();return ok?'🧠 Запомнил: <b>'+esc(qm[1])+'</b>. Это видно в «☰ Ещё → Обо мне».':'Это я уже знаю 🙂';}
   if(hasApiKey()){
     try{
-      const hist=S.aiChat.slice(-12).map(m=>({role:m.role,content:m.content}));
-      const raw=await anthropicFetch({max_tokens:1400,system:AI_SYSTEM+'\n\nДАННЫЕ ПОЛЬЗОВАТЕЛЯ:\n'+aiContext(),messages:[...hist,{role:'user',content:q}]});
+      const hist=S.aiChat.slice(-8).map(m=>({role:m.role,content:m.content.slice(0,1500)}));
+      const raw=await anthropicFetch({max_tokens:1400,system:AI_SYSTEM+'\n\nДАННЫЕ ПОЛЬЗОВАТЕЛЯ:\n'+aiContext(aiTopic(q)),messages:[...hist,{role:'user',content:q}]});
       const mem=extractMemory(raw);
       S.aiChat.push({role:'user',content:q.slice(0,4000)},{role:'assistant',content:mem.text.slice(0,8000)});S.aiChat=S.aiChat.slice(-30);save();
       if(mem.n)toast('🧠 Запомнил о вас: '+mem.n,'ok');
       return aiMD(mem.text);
-    }catch(e){toast('⚠️ AI недоступен: '+(e.name==='AbortError'?'превышено время ожидания':(e.message||'ошибка сети'))+'. Локальный режим.','err');}
+    }catch(e){console.warn('AI',e);return localAI2(q)+'<div class="ai-note">Claude сейчас недоступен'+(/ключ|ANTHROPIC/i.test(e.message||'')?' (на сервере нет ключа)':'')+' — ответ в простом режиме.</div>';}
   }
   return localAI2(q);
 };
